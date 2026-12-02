@@ -1,0 +1,16 @@
+name = "Advent of Code 2026"
+version = "0.1.0"
+
+[[lean_exe]]
+name = "day01"
+srcDir = "src/day01"
+needs = [ "Common" ]
+
+[[lean_exe]]
+name = "day02"
+srcDir = "src/day02"
+needs = [ "Common" ]
+
+[[lean_lib]]
+name = "Common"
+srcDir = "src"
