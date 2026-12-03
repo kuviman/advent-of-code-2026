@@ -7,7 +7,7 @@ const Args = type {
 const parse_args = () -> Args => (
     let mut part1 = true;
     let mut input_file = "example.txt";
-    debug.println(std.sys.argv());
+    # debug.println(std.sys.argv());
     for arg in (
         std.sys.argv()
             |> ArrayList.into_iter[String]
