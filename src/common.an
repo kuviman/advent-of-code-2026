@@ -1,0 +1,42 @@
+type PartArg =
+    | Part1
+    | Part2
+
+impl copy_part_arg : Copy PartArg with
+    (.*) = deref
+
+impl drop_part_arg: Drop PartArg pure with
+    drop _ = ()
+
+type Args =
+    part: PartArg
+    input_file: String
+
+impl drop_args: Drop Args pure with
+    drop _ = ()
+
+parse_args (): Args =
+    var part : PartArg = Part1
+    var input_file = "example.txt"
+    for arg in Std.Env.args |> Std.Stream.skip 1 do
+        if arg == "--part1" then
+            part := Part1
+            continue
+        if arg == "--part2" then
+            part := Part2
+            continue
+        input_file := "${arg}.txt"
+    Args part input_file
+
+type Input =
+    part: PartArg
+    input: String
+
+read_input (day: String) : Input can Print, Fs, Panic =
+    println "Advent of Code ${day}"
+    args: Args = parse_args()
+    input: String =
+        handle Std.IO.read_file "src/day03/${args.input_file}"
+        | fail () -> panic "failed to read input"
+    Input args.part input
+
