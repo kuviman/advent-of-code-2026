@@ -1,2 +1,92 @@
+import Std.Collections.Vec
+import Std.EarlyReturn.EarlyReturn, early_return
+
+with_early_return (f: t can EarlyReturn t, e): t can e =
+    handle f ()
+    | early_return x -> x
+
+type PartArg =
+    | Part1
+    | Part2
+
+impl copy_part_arg : Copy PartArg with
+    (.*) = deref
+
+impl drop_part_arg: Drop PartArg pure with
+    drop _ = ()
+
+type Args =
+    part: PartArg
+    input_file: String
+
+impl drop_args: Drop Args pure with
+    drop _ = ()
+
+solve_single (part: PartArg) (s: String) can Print, Panic =
+    println "Solving case:"
+    println s
+    lines : Vec (Vec Char) = s
+        |> Std.String.lines
+        |> Std.Stream.map fn line ->
+            line
+                |> Std.String.chars
+                |> Vec.of
+        |> Vec.of
+    var answer = 0
+    max_dj = match part
+        | Part1 -> 1
+        | Part2 -> lines.len
+    for i, line in ref lines |> Std.Stream.enumerate do
+        for j, c in line |> Std.Stream.enumerate do
+            if c != '#' then continue
+            for di in 1..lines.len do
+                for dj in 0..max_dj do
+                    at ci cj =
+                        handle
+                            i = i + di * ci + dj * cj
+                            j = wrapping_sub (j + di * cj) (dj * ci)
+                            lines
+                                |> Vec.get i
+                                |> Vec.get j
+                                |> (.*)
+                        | fail () -> '.'
+                    is_square = with_early_return fn () ->
+                        /*
+                        dont need 0 0 since its already checked
+                        if at 0 0 != '#' then
+                            early_return false
+                        */
+                        if at 0 1 != '#' then
+                            early_return false
+                        if at 1 1 != '#' then
+                            early_return false
+                        if at 1 0 != '#' then
+                            early_return false
+                        true
+                    if is_square then answer += 1
+    println "answer ${answer}"
+
+parse_args (): Args =
+    var part : PartArg = Part1
+    var input_file = "example.txt"
+    for arg in Std.Env.args |> Std.Stream.skip 1 do
+        if arg == "--part1" then
+            part := Part1
+            continue
+        if arg == "--part2" then
+            part := Part2
+            continue
+        input_file := "${arg}.txt"
+    Args part input_file
+
 main () =
     println "Advent of Code day 3"
+    args: Args = parse_args()
+    input: String =
+        handle Std.IO.read_file "src/day03/${args.input_file}"
+        | fail () -> panic "failed to read input"
+    for s in split_str input "\n\n" do
+        s = trim s
+        if s != "" then
+            solve_single args.part s
+            println ""
