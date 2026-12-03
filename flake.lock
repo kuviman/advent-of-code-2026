@@ -1,5 +1,42 @@
 {
   "nodes": {
+    "ante": {
+      "inputs": {
+        "crane": "crane",
+        "nixpkgs": "nixpkgs",
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1796595207,
+        "narHash": "sha256-DHSFu66bgZj1g/DpkDuyvQq++AYVR0m/cbBrmYdfBTQ=",
+        "ref": "refs/heads/master",
+        "rev": "fbdef552bf59b06912033bb60dbbb446f5e331b2",
+        "revCount": 1021,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/jfecher/ante"
+      },
+      "original": {
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/jfecher/ante"
+      }
+    },
+    "crane": {
+      "locked": {
+        "lastModified": 1777335812,
+        "narHash": "sha256-bEg5xoAxAwsyfnGhkEX7RJViTIBIYPd8ISg4O1c0HFc=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "5e0fb2f64edff2822249f21293b8304dedaaf676",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -111,15 +148,15 @@
         "flake-utils": "flake-utils",
         "kast-bootstrap": "kast-bootstrap",
         "nix-filter": "nix-filter_2",
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": "nixpkgs_3",
         "tcc-overlay": "tcc-overlay_2"
       },
       "locked": {
-        "lastModified": 1796206455,
-        "narHash": "sha256-bv+9PjizkBfQa2cv4QdZFEsD7n2Sqzv3Fcxv7d/enP0=",
+        "lastModified": 1796236519,
+        "narHash": "sha256-uVjzLplnNZxYjky3aDdWxuGOJYV9SwJkuKtisJAVnvg=",
         "ref": "self-host",
-        "rev": "17a79aec0cdf69f246ad303d1f05b403189e3245",
-        "revCount": 392,
+        "rev": "b8b3a56c506ef50d8d8f7b18fa6df6ced9613ebf",
+        "revCount": 393,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kast-lang/kast"
@@ -135,17 +172,17 @@
       "inputs": {
         "flake-utils": "flake-utils_2",
         "nix-filter": "nix-filter",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_2",
         "opam-nix": "opam-nix",
         "opam-repository": "opam-repository",
         "tcc-overlay": "tcc-overlay"
       },
       "locked": {
-        "lastModified": 1796020042,
-        "narHash": "sha256-WO6iSH4pC30DCwgssw/uKbOThYrvJx2XyvUA1Z40xxo=",
+        "lastModified": 1796236143,
+        "narHash": "sha256-FS4LW3LoBOG713Fgte8t27/Loe9Q1NtgF9QGiUJOvOE=",
         "owner": "kast-lang",
         "repo": "kast",
-        "rev": "5663b7161e869b96e410dededd727119d7d20339",
+        "rev": "9acdcececebd2dd855ee8712e5cd8123f7fd0674",
         "type": "github"
       },
       "original": {
@@ -203,16 +240,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1770015011,
-        "narHash": "sha256-7vUo0qWCl/rip+fzr6lcMlz9I0tN/8m7d5Bla/rS2kk=",
+        "lastModified": 1777268161,
+        "narHash": "sha256-bxrdOn8SCOv8tN4JbTF/TXq7kjo9ag4M+C8yzzIRYbE=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "f08e6b11a5ed43637a8ac444dd44118bc7d273b9",
+        "rev": "1c3fe55ad329cbcb28471bb30f05c9827f724c76",
         "type": "github"
       },
       "original": {
         "owner": "nixos",
-        "ref": "nixpkgs-unstable",
+        "ref": "nixos-unstable",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -249,6 +286,22 @@
     },
     "nixpkgs_2": {
       "locked": {
+        "lastModified": 1770015011,
+        "narHash": "sha256-7vUo0qWCl/rip+fzr6lcMlz9I0tN/8m7d5Bla/rS2kk=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "f08e6b11a5ed43637a8ac444dd44118bc7d273b9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
         "lastModified": 1775036866,
         "narHash": "sha256-ZojAnPuCdy657PbTq5V0Y+AHKhZAIwSIT2cb8UgAz/U=",
         "owner": "NixOS",
@@ -263,7 +316,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1796020869,
         "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
@@ -369,8 +422,30 @@
     },
     "root": {
       "inputs": {
+        "ante": "ante",
         "kast": "kast",
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_4"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "ante",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1777605393,
+        "narHash": "sha256-Hjp0VOOHgHcTrX23iVvnfAudPcuCmfkfpQNFwv2v/ks=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "ff88db34cfa486fc4964a6991cab1678d82eee8c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "systems": {
