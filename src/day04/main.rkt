@@ -18,6 +18,7 @@
 ;; (println (list (part1) input))
 
 (define lines (string-split input))
+(cond [(not part1) (set! lines (list (apply string-append lines)))])
 
 (define answer 0)
 (for ([pattern lines] [i (in-naturals 1)])
