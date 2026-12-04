@@ -18,6 +18,7 @@
           inputs.kast.packages.${system}.default
           inputs.ante.packages.${system}.ante
           inputs.ante.packages.${system}.ante-ls
+          racket
         ];
       };
     };
