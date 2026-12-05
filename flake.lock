@@ -152,11 +152,11 @@
         "tcc-overlay": "tcc-overlay_2"
       },
       "locked": {
-        "lastModified": 1796284064,
-        "narHash": "sha256-/OD5BV18E8q+2WXOgcnUcl09nektOZXM+jQPe8/NJt0=",
+        "lastModified": 1796382753,
+        "narHash": "sha256-7Rck8UjXUw11eItgieKAs7xbVxpqGOM59XG7wiZlvAs=",
         "ref": "self-host",
-        "rev": "ee06326b909c805dd57a79243650898268de72b6",
-        "revCount": 394,
+        "rev": "7c11f2bb90482f04d0a723ec97ace9f717832652",
+        "revCount": 398,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kast-lang/kast"
@@ -190,6 +190,22 @@
         "ref": "bootstrap-ocaml",
         "repo": "kast",
         "type": "github"
+      }
+    },
+    "kav": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796410952,
+        "narHash": "sha256-2Ab5r/iD0TQavo4y+vLpFHaVdhcx0GRFC2swkRDVbNw=",
+        "ref": "refs/heads/main",
+        "rev": "9ddab64c1ef3cbb3526e36888ab9c1423a00f8f4",
+        "revCount": 62,
+        "type": "git",
+        "url": "https://srcdump.net/shrub/kav.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://srcdump.net/shrub/kav.git"
       }
     },
     "mirage-opam-overlays": {
@@ -424,6 +440,7 @@
       "inputs": {
         "ante": "ante",
         "kast": "kast",
+        "kav": "kav",
         "nixpkgs": "nixpkgs_4"
       }
     },

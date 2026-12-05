@@ -1,0 +1,218 @@
+use <prelude.kav>
+use <buffer.kav> as buf
+use <fs.kav> as fs
+use <result.kav> as res
+use <stralloc.kav> as stra
+use <list.kav> as list
+use <map.kav> as map
+use <int.kav> as int
+use <maybe.kav> as maybe
+
+fn todigit(c: int) -> int {
+    c - '0'
+}
+
+pub linear datatype Queue[t: type] {
+    | Queue([a: nat] list::List[t, a], [b: nat] list::List[t, b])
+}
+pub fn queue_new[t: type]() -> Queue[t] {
+    Queue(list::Nil, list::Nil)
+}
+pub fn queue_push[t: type](q: Queue[t], v: t) -> Queue[t] {
+    val ~Queue(a, b) = q
+    Queue(list::Cons(v, a), b)
+}
+pub fn queue_push_to_second_stack[t: type](q: Queue[t]) -> [n: nat] list::List[t, n] {
+    val ~Queue(a, b) = q
+    case a of {
+        | ~list::Nil => b
+        | ~list::Cons(v, rest_of_a) => {
+            queue_push_to_second_stack(Queue(rest_of_a, list::Cons(v, b)))
+        }
+    }
+}
+pub fn queue_pop[t: type](q: Queue[t]) -> (Queue[t], maybe::Maybe[t]) {
+    val ~Queue(a, b) = q
+    case b of {
+        | ~list::Cons(v, rest_of_b) => {
+            (Queue(a, rest_of_b), maybe::Some(v))
+        }
+        | ~list::Nil => {
+            val b = queue_push_to_second_stack(Queue(a, list::Nil))
+            case b of {
+                | ~list::Nil => (Queue(list::Nil, list::Nil), maybe::None)
+                | ~list::Cons(v, b) => (Queue(list::Nil, b), maybe::Some(v))
+            }
+        }
+    }
+}
+pub fn queue_free[t: type](q: Queue[t], f: fn(t) -> one) -> one {
+    val ~Queue(a, b) = q
+    val _ = list::freewith(a, f)
+    val _ = list::freewith(b, f)
+    one
+}
+
+pub datatype Button {
+    | Append(int)
+    | Multiply(int)
+    | Divide(int)
+    | Replace(int, int)
+    | Octal
+    | Backspace
+}
+
+fn parse_buttons(s: !stra::Stralloc) -> [n: nat] list::List[Button, n] {
+    val words = stra::words(s)
+    words |> list::map(fn (word) {
+        val button = case stra::at(word, 1) of {
+            | '*' => Multiply(todigit(stra::at(word, 2)))
+            | '/' => Multiply(todigit(stra::at(word, 2)))
+            | 'o' => Octal
+            | 'b' => Backspace
+            | _ => case stra::at(word, 2) of {
+                | '-' => Replace(
+                    todigit(stra::at(word, 1)),
+                    todigit(stra::at(word, 3)))
+                | _ => Append(todigit(stra::at(word, 1)))
+            }
+        }
+        val _ = stra::free(word)
+        button
+    })
+}
+
+fn replace_digits(n: int, a: int, b: int, replace_zero: bool) -> int {
+    n
+}
+
+fn octal(n: int) -> int {
+    n
+}
+
+fn apply_button(state: int, button: Button) -> int {
+    case button of {
+        | Append(d) => state * 10 + d
+        | Multiply(d) => state * d
+        | Divide(d) => state / d
+        | Replace(a, b) => replace_digits(state, a, b, true)
+        | Octal => octal(state)
+        | Backspace => state / 10
+    }
+}
+
+fn bfs_loop_edges(
+    state: int,
+    q: Queue[int],
+    buttons: ![n: nat] list::List[Button, n],
+    visited: [n: nat] map::Map[int, int, n],
+    w: !World
+) -> [n: nat] map::Map[int, int, n] {
+    case buttons of {
+        | list::Nil => {
+            bfs_loop(q, buttons, visited, w)
+        }
+        | list::Cons(button, rest_of_buttons) => {
+            val current_distance = case map::find(visited, state) of {
+                | ~maybe::None => 0 // TODO actually unreachable
+                | ~maybe::Some(d) => d
+            }
+            val new_state = apply_button(state, button)
+            val _ = buf::stderr(w)
+                |> buf::puts("go ")
+                |> buf::putnum(state)
+                |> buf::puts(" -> ")
+                |> buf::putnum(new_state)
+                |> buf::puts("\n")
+                |> buf::close()
+            val (q, visited): (Queue[int], [n: nat] map::Map[int, int, n]) =
+                case map::find(visited, new_state) of {
+                    | ~maybe::None => (
+                        queue_push(q, new_state),
+                        map::add(visited, new_state, current_distance + 1)
+                    )
+                    | ~maybe::Some(_) => (q, visited)
+                }
+            bfs_loop_edges(state, q, rest_of_buttons, visited, w)
+        }
+    }
+}
+fn bfs_loop(
+    q: Queue[int],
+    buttons: ![n: nat] list::List[Button, n],
+    visited: [n: nat] map::Map[int, int, n],
+    w: !World
+) -> [n: nat] map::Map[int, int, n] {
+    val (q, v) = queue_pop(q)
+    case v of {
+        | ~maybe::None => {
+            val _ = queue_free(q, fn(v) { one })
+            visited
+        }
+        | ~maybe::Some(state) => {
+            val current_distance = case map::find(visited, state) of {
+                | ~maybe::None => 0 // TODO actually unreachable
+                | ~maybe::Some(d) => d
+            }
+            val _ = buf::stderr(w)
+                |> buf::puts("buttons_len=")
+                |> buf::putnum(list::length(buttons))
+                |> buf::puts("processing ")
+                |> buf::putnum(state)
+                |> buf::puts(" (dist=")
+                |> buf::putnum(current_distance)
+                |> buf::puts(")\n")
+                |> buf::close()
+            if current_distance < 3 then {
+                bfs_loop_edges(state, q, buttons, visited, w)
+            } else {
+                bfs_loop(q, buttons, visited, w)
+            }
+        }
+    }
+}
+
+fn solve(w: !World, s: !stra::Stralloc) -> one {
+    val stdout = buf::stdout(w)
+    val buttons = parse_buttons(s)
+    val start_state = 0
+    val visited = map::oflist(list::Cons((start_state, 0), list::Nil), int::sub)
+    val q = queue_new()
+    val q = queue_push(q, start_state)
+    val visited = bfs_loop(q, buttons, visited, w)
+    val stdout = visited |> map::fold(stdout, fn(state, dist, stdout) {
+        stdout
+            |> buf::puts("visited ")
+            |> buf::putnum(state)
+            |> buf::puts(" dist=")
+            |> buf::putnum(dist)
+            |> buf::puts("\n")
+    })
+    val stdout = stdout
+        |> buf::puts("answer = ")
+        |> buf::putnum(map::size(visited))
+        |> buf::puts("\n")
+    val _ = map::free(visited, fn(v) { one })
+    val _ = list::free(buttons)
+    val _ = stdout |> buf::close()
+    one
+}
+
+pub fn main(w: World) -> World {
+    val _ = case fs::openread(w, "src/day05/example.txt") of {
+        | ~res::Ok(f) => {
+            val reader = buf::fromfile(f)
+            val (reader, s, found_newline) =
+                buf::getln(reader, stra::new(0), '\n')
+            val _ = buf::release(reader)
+            val _ = solve(w, s)
+            val _ = stra::free(s)
+            one
+        }
+        | ~res::Err(e) =>
+            buf::stderr(w) 
+                |> buf::puts("unable to open input file\n") 
+                |> buf::close()
+    }
+    w
+}

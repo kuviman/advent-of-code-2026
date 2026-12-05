@@ -1,0 +1,26 @@
+From 89af9b00e028bee064545b63c59cb5811ff8379d Mon Sep 17 00:00:00 2001
+From: kuviman <kuviman@gmail.com>
+Date: Sat, 5 Dec 2026 08:32:53 +0400
+Subject: [PATCH] make work on nix
+
+---
+ Makefile | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/Makefile b/Makefile
+index eb1781f..8f57c57 100644
+--- a/Makefile
++++ b/Makefile
+@@ -6,7 +6,8 @@ CFLAGS = -std=c11 -O2 -Wall -Wextra -pedantic -Wno-implicit-fallthrough -Wno-par
+ OBJ = main.o util.o lex.o parse.o ast.o resolve.o run.o buf.o\
+       check.o type.o module.o linear.o qbe.o compile.o solve.o
+ HDR = util.h kav.h tokens.h punc.h kws.h exprs.h builtins.h ops.h buf.h
+-PREFIX = /usr
++# PREFIX ?= /usr
++PREFIX = $(out)
+ LIBDIR = $(PREFIX)/lib/kav
+ 
+ .PHONY: all clean install alloc
+-- 
+2.54.0
+
