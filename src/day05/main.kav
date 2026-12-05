@@ -7,6 +7,10 @@ use <list.kav> as list
 use <map.kav> as map
 use <int.kav> as int
 use <maybe.kav> as maybe
+use <os.kav> as os
+use <str.kav> as str
+use <bytes.kav> as bytes
+use <rt.kav> as rt
 
 fn todigit(c: int) -> int {
     c - '0'
@@ -67,13 +71,13 @@ fn parse_buttons(s: !stra::Stralloc) -> [n: nat] list::List[Button, n] {
     words |> list::map(fn (word) {
         val button = case stra::at(word, 1) of {
             | '*' => Multiply(todigit(stra::at(word, 2)))
-            | '/' => Multiply(todigit(stra::at(word, 2)))
+            | '/' => Divide(todigit(stra::at(word, 2)))
             | 'o' => Octal
             | 'b' => Backspace
             | _ => case stra::at(word, 2) of {
                 | '-' => Replace(
                     todigit(stra::at(word, 1)),
-                    todigit(stra::at(word, 3)))
+                    todigit(stra::at(word, 4)))
                 | _ => Append(todigit(stra::at(word, 1)))
             }
         }
@@ -83,41 +87,100 @@ fn parse_buttons(s: !stra::Stralloc) -> [n: nat] list::List[Button, n] {
 }
 
 fn replace_digits(n: int, a: int, b: int, replace_zero: bool) -> int {
-    n
+    if n == 0 then {
+        if replace_zero then {
+            if n == a then b else n
+        } else n
+    } else {
+        val last_digit = n % 10
+        val replaced_last_digit = if last_digit == a then b else last_digit
+        replace_digits(n / 10, a, b, false) * 10 + replaced_last_digit
+    }
 }
 
 fn octal(n: int) -> int {
-    n
+    if n == 0 then 0 else {
+        octal(n / 8) * 10 + n % 8
+    }
 }
 
-fn apply_button(state: int, button: Button) -> int {
-    case button of {
-        | Append(d) => state * 10 + d
-        | Multiply(d) => state * d
-        | Divide(d) => state / d
-        | Replace(a, b) => replace_digits(state, a, b, true)
-        | Octal => octal(state)
-        | Backspace => state / 10
+fn press_button(state: int, button: Button, part1: bool, w: !World) -> int {
+    val _ = buf::stderr(w)
+        |> buf::puts("go ")
+        |> buf::putnum(state)
+        |> buf::puts(" (")
+        |> buf::close()
+    val new = case button of {
+        | Append(d) => {
+            val _ = buf::stderr(w)
+                |> buf::putnum(d)
+                |> buf::close()
+            state * 10 + d
+        }
+        | Multiply(d) => {
+            val _ = buf::stderr(w)
+                |> buf::puts("*")
+                |> buf::putnum(d)
+                |> buf::close()
+            state * d
+        }
+        | Divide(d) => {
+            val _ = buf::stderr(w)
+                |> buf::puts("/")
+                |> buf::putnum(d)
+                |> buf::close()
+            state / d
+        }
+        | Replace(a, b) => {
+            val _ = buf::stderr(w)
+                |> buf::putnum(a)
+                |> buf::puts("->")
+                |> buf::putnum(b)
+                |> buf::close()
+            replace_digits(state, a, b, true)
+        }
+        | Octal => {
+            val _ = buf::stderr(w)
+                |> buf::puts("oct")
+                |> buf::close()
+            octal(state)
+        }
+        | Backspace => {
+            val _ = buf::stderr(w)
+                |> buf::puts("backspace")
+                |> buf::close()
+            state / 10
+        }
     }
+    val new = if new >= 10000 then state else new
+    val _ = buf::stderr(w)
+        |> buf::puts(") = ")
+        |> buf::putnum(new)
+        |> buf::puts("\n")
+        |> buf::close()
+    new
 }
 
 fn bfs_loop_edges(
     state: int,
     q: Queue[int],
+    orig_buttons: ![n: nat] list::List[Button, n],
     buttons: ![n: nat] list::List[Button, n],
     visited: [n: nat] map::Map[int, int, n],
+    part1: bool,
     w: !World
 ) -> [n: nat] map::Map[int, int, n] {
     case buttons of {
         | list::Nil => {
-            bfs_loop(q, buttons, visited, w)
+            bfs_loop(q, orig_buttons, visited, part1, w)
         }
         | list::Cons(button, rest_of_buttons) => {
             val current_distance = case map::find(visited, state) of {
                 | ~maybe::None => 0 // TODO actually unreachable
                 | ~maybe::Some(d) => d
             }
-            val new_state = apply_button(state, button)
+            val new_state = press_button(state, button, part1, w)
+            /*
             val _ = buf::stderr(w)
                 |> buf::puts("go ")
                 |> buf::putnum(state)
@@ -125,6 +188,7 @@ fn bfs_loop_edges(
                 |> buf::putnum(new_state)
                 |> buf::puts("\n")
                 |> buf::close()
+                */
             val (q, visited): (Queue[int], [n: nat] map::Map[int, int, n]) =
                 case map::find(visited, new_state) of {
                     | ~maybe::None => (
@@ -133,7 +197,7 @@ fn bfs_loop_edges(
                     )
                     | ~maybe::Some(_) => (q, visited)
                 }
-            bfs_loop_edges(state, q, rest_of_buttons, visited, w)
+            bfs_loop_edges(state, q, orig_buttons, rest_of_buttons, visited, part1, w)
         }
     }
 }
@@ -141,6 +205,7 @@ fn bfs_loop(
     q: Queue[int],
     buttons: ![n: nat] list::List[Button, n],
     visited: [n: nat] map::Map[int, int, n],
+    part1: bool,
     w: !World
 ) -> [n: nat] map::Map[int, int, n] {
     val (q, v) = queue_pop(q)
@@ -155,31 +220,30 @@ fn bfs_loop(
                 | ~maybe::Some(d) => d
             }
             val _ = buf::stderr(w)
-                |> buf::puts("buttons_len=")
-                |> buf::putnum(list::length(buttons))
                 |> buf::puts("processing ")
                 |> buf::putnum(state)
                 |> buf::puts(" (dist=")
                 |> buf::putnum(current_distance)
                 |> buf::puts(")\n")
                 |> buf::close()
-            if current_distance < 3 then {
-                bfs_loop_edges(state, q, buttons, visited, w)
+            val go_edges = if part1 then current_distance < 3 else true
+            if go_edges then {
+                bfs_loop_edges(state, q, buttons, buttons, visited, part1, w)
             } else {
-                bfs_loop(q, buttons, visited, w)
+                bfs_loop(q, buttons, visited, part1, w)
             }
         }
     }
 }
 
-fn solve(w: !World, s: !stra::Stralloc) -> one {
+fn solve(w: !World, s: !stra::Stralloc, part1: bool) -> one {
     val stdout = buf::stdout(w)
     val buttons = parse_buttons(s)
     val start_state = 0
     val visited = map::oflist(list::Cons((start_state, 0), list::Nil), int::sub)
     val q = queue_new()
     val q = queue_push(q, start_state)
-    val visited = bfs_loop(q, buttons, visited, w)
+    val visited = bfs_loop(q, buttons, visited, part1, w)
     val stdout = visited |> map::fold(stdout, fn(state, dist, stdout) {
         stdout
             |> buf::puts("visited ")
@@ -190,7 +254,7 @@ fn solve(w: !World, s: !stra::Stralloc) -> one {
     })
     val stdout = stdout
         |> buf::puts("answer = ")
-        |> buf::putnum(map::size(visited))
+        |> buf::putnum(map::fold(visited, 0, fn(state, dist, acc) { state + acc }))
         |> buf::puts("\n")
     val _ = map::free(visited, fn(v) { one })
     val _ = list::free(buttons)
@@ -198,14 +262,57 @@ fn solve(w: !World, s: !stra::Stralloc) -> one {
     one
 }
 
+linear datatype Args {
+    | Args(bool, stra::Stralloc)
+}
+
+fn parse_args_from(w: !World, i: int) -> Args {
+    if i >= os::argc(w) then {
+        Args(true, stra::new(0) |> stra::cats("example.txt"))
+    } else {
+        val ~Args(part1, input_file) = parse_args_from(w, i + 1)
+        val arg = os::arg(w, i)
+        if str::eq(arg, "--part1") then {
+            Args(true, input_file)
+        } else if str::eq(arg, "--part2") then {
+            Args(false, input_file)
+        } else {
+            val _ = stra::free(input_file)
+            val input_file = stra::new(0)
+                |> stra::cats(arg)
+                |> stra::cats(".txt")
+            Args(part1, input_file)
+        }
+    }
+}
+
+fn parse_args(w: !World) -> Args {
+    parse_args_from(w, 1)
+}
+
 pub fn main(w: World) -> World {
-    val _ = case fs::openread(w, "src/day05/example.txt") of {
+    val ~Args(part1, input_file) = parse_args(w)
+    val input_file_path_cstr = if stra::eqs(input_file, "example.txt") then {
+        "src/day05/example.txt"
+    } else if stra::eqs(input_file, "input.txt") then {
+        "src/day05/input.txt"
+    } else {
+        val _ = buf::stderr(w)
+            |> buf::puts("unrecognized input path: ")
+            |> buf::putsa(input_file)
+            |> buf::puts("\n")
+            |> buf::close()
+        val _ = rt::exit(w, 123)
+        ""
+    }
+    val _ = stra::free(input_file)
+    val _ = case fs::openread(w, input_file_path_cstr) of {
         | ~res::Ok(f) => {
             val reader = buf::fromfile(f)
             val (reader, s, found_newline) =
                 buf::getln(reader, stra::new(0), '\n')
             val _ = buf::release(reader)
-            val _ = solve(w, s)
+            val _ = solve(w, s, part1)
             val _ = stra::free(s)
             one
         }
