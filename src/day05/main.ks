@@ -1,5 +1,5 @@
 include "../common.ks";
-let { .part1, .input } :: Input = read_input(__FILE__);
+let { .part, .input } :: Input = read_input(__FILE__);
 
 const Queue = std.collections.Queue;
 
@@ -59,12 +59,12 @@ const press_button = (state :: Int, button :: &Button) -> Int => (
 const parse_button = (s :: String) -> Button => with_return (
     # print("parsing button: ");
     # debug.println(s);
-    let c1 = StringMod.at(s, 1);
+    let c1 = String.at(s, 1);
     if c1 == '*' then (
-        return :Multiply parse(StringMod.substring(s, 2, 1));
+        return :Multiply parse(String.substring(s, 2, 1));
     );
     if c1 == '/' then (
-        return :Divide parse(StringMod.substring(s, 2, 1));
+        return :Divide parse(String.substring(s, 2, 1));
     );
     if c1 == 'o' then (
         return :Octal;
@@ -72,18 +72,18 @@ const parse_button = (s :: String) -> Button => with_return (
     if c1 == 'b' then (
         return :Backspace;
     );
-    if StringMod.at(s, 2) == '-' then (
+    if String.at(s, 2) == '-' then (
         return :Replace {
-            .from = parse(StringMod.substring(s, 1, 1)),
-            .into = parse(StringMod.substring(s, 4, 1)),
+            .from = parse(String.substring(s, 1, 1)),
+            .into = parse(String.substring(s, 4, 1)),
         };
     );
-    :Append parse(StringMod.substring(s, 1, 1))
+    :Append parse(String.substring(s, 1, 1))
 );
 
 let buttons = input
-    |> StringMod.trim
-    |> StringMod.split(' ')
+    |> String.trim
+    |> String.split(' ')
     |> std.iter.map(parse_button)
     |> ArrayList.from_iter;
 
@@ -116,7 +116,7 @@ while &mut queue |> Queue.pop is :Some state do (
     );
     answer += state;
     let distance = distances.[state];
-    if not part1 or distance < 3 then (
+    if (match part with ( :Part1 => distance < 3 | :Part2 => true )) then (
         for button in &buttons |> ArrayList.iter_todo_rename do (
             visit(press_button(state, button), distance + 1);
         );

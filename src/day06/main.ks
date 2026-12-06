@@ -1,24 +1,24 @@
 include "../common.ks";
-let { .part1, .input } :: Input = read_input(__FILE__);
+let { .part, .input } :: Input = read_input(__FILE__);
 
 const Queue = std.collections.Queue;
 
 const Id = Int;
 const Graph = newtype {
-    .adjacent :: ArrayList.t[ArrayList.t[Id]],
-    .vertex_ids :: ArrayList.t[Id],
+    .adjacent :: ArrayList[ArrayList[Id]],
+    .vertex_ids :: ArrayList[Id],
 };
 
 const substring_from = (s :: String, i :: Int) -> String => (
-    StringMod.substring(s, i, StringMod.length(s) - i)
+    String.substring(s, i, String.length(s) - i)
 );
 
-const split_once = (s :: String, c :: Char) -> Option.t[type { String, String }] => (
-    let i = StringMod.index_of(s, c);
+const split_once = (s :: String, c :: Char) -> Option[type { String, String }] => (
+    let i = String.index_of(s, c);
     if i == -1 then (
         :None
     ) else :Some {
-        StringMod.substring(s, 0, i),
+        String.substring(s, 0, i),
         substring_from(s, i + 1),
     }
 );
@@ -28,18 +28,18 @@ let mut graph :: Graph = {
     .vertex_ids = ArrayList.new(),
 };
 
-for { i, line } in input |> StringMod.lines |> std.iter.enumerate do (
+for { i, line } in input |> String.lines |> std.iter.enumerate do (
     print("parsing line ");
     debug.println(i);
-    let line = line |> StringMod.trim;
+    let line = line |> String.trim;
     if line == "" then continue;
-    let :Some { id_s, adjacent } :: Option.t[type { _, _ }] = split_once(line, '-');
+    let :Some { id_s, adjacent } :: Option[type { _, _ }] = split_once(line, '-');
     let id = parse(id_s);
     while id >= &graph.adjacent |> ArrayList.length do (
         &mut graph.adjacent |> ArrayList.push_back(ArrayList.new());
     );
     let this_adjacent = &mut graph.adjacent |> ArrayList.at_mut(id);
-    for adjacent_id_s in adjacent |> StringMod.split(',') do (
+    for adjacent_id_s in adjacent |> String.split(',') do (
         let adjacent_id = parse(adjacent_id_s);
         while adjacent_id >= &graph.adjacent |> ArrayList.length do (
             &mut graph.adjacent |> ArrayList.push_back(ArrayList.new());
@@ -71,74 +71,7 @@ for adjacent in &mut graph.adjacent |> ArrayList.iter_mut do (
 
 let mut queue = Queue.new();
 
-const Vec2 = newtype { Int, Int };
-const Mat2 = newtype { Vec2, Vec2 };
-
-const Vec2_eq = (a :: Vec2, b :: Vec2) -> Bool => (
-    a.0 == b.0 and a.1 == b.1
-);
-
-const Vec2_add = (a :: Vec2, b :: Vec2) -> Vec2 => (
-    { a.0 + b.0, a.1 + b.1 }
-);
-const Vec2_sub = (a :: Vec2, b :: Vec2) -> Vec2 => (
-    { a.0 - b.0, a.1 - b.1 }
-);
-const Vec2_dot = (a :: Vec2, b :: Vec2) -> Int => (
-    a.0 * b.0 + a.1 * b.1
-);
-const Mat2_col = (m :: Mat2, i :: Int) -> Vec2 => (
-    if i == 0 then (
-        { m.0.0, m.1.0 }
-    ) else if i == 1 then (
-        { m.0.1, m.1.1 }
-    ) else (
-        panic("huh");
-        { 0, 0 }
-    )
-);
-const Mat2_mul_vec = (m :: Mat2, v :: Vec2) -> Vec2 => (
-    { Vec2_dot(m.0, v), Vec2_dot(m.1, v) }
-);
-const Mat2_mul = (a :: Mat2, b :: Mat2) -> Mat2 => (
-    {
-        { Vec2_dot(a.0, Mat2_col(b, 0)), Vec2_dot(a.0, Mat2_col(b, 1)) },
-        { Vec2_dot(a.1, Mat2_col(b, 0)), Vec2_dot(a.1, Mat2_col(b, 1)) },
-    }
-);
-const Mat2_transpose = (m :: Mat2) -> Mat2 => (
-    {
-        { m.0.0, m.1.0 },
-        { m.0.1, m.1.1 },
-    }
-);
-const Mat2_det = (m :: Mat2) -> Int => (
-    m.0.0 * m.1.1 - m.0.1 * m.1.0
-);
-const Vec2_div = (v :: Vec2, x :: Int) -> Vec2 => (
-    if v.0 % x != 0 or v.1 % x != 0 then (
-        panic("non-divisible");
-    );
-    { v.0 / x, v.1 / x }
-);
-const Mat2_div = (m :: Mat2, x :: Int) -> Mat2 => (
-    {
-        Vec2_div(m.0, x),
-        Vec2_div(m.1, x),
-    }
-);
-const Mat2_inverse_rat = (m :: Mat2) -> { Mat2, Int } => (
-    let d = Mat2_det(m);
-    let res :: { Mat2, Int } = {
-        {
-            { m.1.1, -m.0.1 },
-            { -m.1.0, m.0.0 },
-        },
-        d,
-    };
-    # debug.println(Mat2_div(Mat2_mul(m, res.0), res.1));
-    res
-);
+include "../linear_algebra/_lib.ks";
 
 const Visited = newtype {
     .distance :: Int,
@@ -188,7 +121,7 @@ for &vertex in &graph.vertex_ids |> ArrayList.iter_todo_rename do (
         print("start at ");
         debug.println(vertex);
         visit(vertex, 0);
-        if not part1 then break;
+        if part is :Part2 then break;
     );
 );
 
@@ -207,7 +140,7 @@ while &mut queue |> Queue.pop is :Some vertex do (
     );
 );
 
-if part1 then (
+if part is :Part1 then (
     print("answer = ");
     debug.println(last_visited);
 ) else (
@@ -239,11 +172,11 @@ if part1 then (
     # m*{col(rel_2-rel_1),col(rel_3-rel_1)} = {col(pow_2-pos_1),col(pos_3-pos_1)}
 
     let rotation :: { Mat2, Int } = (
-        let t = Mat2_transpose({
-            Vec2_sub(rel_2, rel_1),
-            Vec2_sub(rel_3, rel_1),
+        let t = Mat2.transpose({
+            Vec2.sub(rel_2, rel_1),
+            Vec2.sub(rel_3, rel_1),
         });
-        let { inv, div } :: { _, _ } = Mat2_inverse_rat(t);
+        let { inv, div } :: { _, _ } = Mat2.inverse_rat(t);
         @comment_out (
             println("INV");
             debug.println(t);
@@ -251,10 +184,10 @@ if part1 then (
             debug.println(inv);
             debug.println(div);
         );
-        let m = Mat2_mul(
-            Mat2_transpose({
-                Vec2_sub(pos_2, pos_1),
-                Vec2_sub(pos_3, pos_1),
+        let m = Mat2.mul(
+            Mat2.transpose({
+                Vec2.sub(pos_2, pos_1),
+                Vec2.sub(pos_3, pos_1),
             }),
             inv,
         );
@@ -265,8 +198,8 @@ if part1 then (
         { m, div }
     );
     let rotate = (v :: Vec2) -> Vec2 => (
-        let result = Vec2_div(
-            Mat2_mul_vec(rotation.0, v),
+        let result = Vec2.div(
+            Mat2.mul_vec(rotation.0, v),
             rotation.1,
         );
         @comment_out (
@@ -278,17 +211,17 @@ if part1 then (
         result
     );
     let assert_eq = (a :: Vec2, b :: Vec2) => (
-        if not Vec2_eq(a, b) then (
+        if not Vec2.eq(a, b) then (
             debug.println(a);
             debug.println(b);
             panic("assertion failed");
         );
     );
-    assert_eq(rotate(Vec2_sub(rel_2, rel_1)), Vec2_sub(pos_2, pos_1));
-    assert_eq(rotate(Vec2_sub(rel_3, rel_1)), Vec2_sub(pos_3, pos_1));
-    let pos_vertex_to_find = Vec2_add(
+    assert_eq(rotate(Vec2.sub(rel_2, rel_1)), Vec2.sub(pos_2, pos_1));
+    assert_eq(rotate(Vec2.sub(rel_3, rel_1)), Vec2.sub(pos_3, pos_1));
+    let pos_vertex_to_find = Vec2.add(
         pos_1,
-        rotate(Vec2_sub(rel_vertex_to_find, rel_1)),
+        rotate(Vec2.sub(rel_vertex_to_find, rel_1)),
     );
     print("answer = ");
     print(to_string(&pos_vertex_to_find.0));

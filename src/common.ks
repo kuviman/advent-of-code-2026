@@ -1,11 +1,15 @@
+const PartArg = type oneof(
+    | :Part1
+    | :Part2
+);
+
 const Args = type {
-    # TODO enum
-    .part1 :: Bool,
+    .part :: PartArg,
     .input_file :: String,
 };
 
 const parse_args = () -> Args => (
-    let mut part1 = true;
+    let mut part :: PartArg = :Part1;
     let mut input_file = "example.txt";
     # debug.println(std.sys.argv());
     for arg in (
@@ -14,29 +18,29 @@ const parse_args = () -> Args => (
             |> std.iter.skip[String](1)
     ) do (
         if arg == "--part1" then (
-            part1 = true;
+            part1 = :Part1;
             continue;
         );
         if arg == "--part2" then (
-            part1 = false;
+            part1 = :Part2;
             continue;
         );
-        input_file = StringMod.concat(arg, ".txt");
+        input_file = String.concat(arg, ".txt");
     );
-    { .part1, .input_file }
+    { .part, .input_file }
 );
 
 const Input = type {
-    .part1 :: Bool,
+    .part :: PartArg,
     .input :: String,
 };
 const read_input = (file :: String) -> Input => (
-    let { .part1, .input_file } :: Args = parse_args();
+    let { .part, .input_file } :: Args = parse_args();
     let input = std.fs.read_file(
         std.path.join(
             std.path.dirname(file),
             input_file,
         )
     );
-    { .part1, .input }
+    { .part, .input }
 );

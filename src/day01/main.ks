@@ -1,9 +1,9 @@
 include "../common.ks";
-let { .part1, .input } :: Input = read_input(__FILE__);
+let { .part, .input } :: Input = read_input(__FILE__);
 
 # debug.println(input);
 let mut ids = ArrayList.new[Int]();
-for line in input |> StringMod.lines do (
+for line in input |> String.lines do (
     if line == "" then continue;
     let id :: Int = parse(line);
     &mut ids |> ArrayList.push_back[Int](id);
@@ -26,7 +26,7 @@ for &id in &ids |> ArrayList.iter_todo_rename[Int] do (
 );
 # debug.println(&occurences);
 &mut occurences |> ArrayList.sort_with[OccurencePair](
-    if part1 then (
+    if part is :Part1 then (
         (a, b) => a^.occurences > b^.occurences
     ) else (
         (a, b) => a^.occurences < b^.occurences

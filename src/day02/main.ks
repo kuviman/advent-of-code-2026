@@ -1,11 +1,11 @@
 include "../common.ks";
-let { .part1, .input } :: Input = read_input(__FILE__);
+let { .part, .input } :: Input = read_input(__FILE__);
 
 const map_pattern :: String = "roygbv";
-const map_pattern_length = StringMod.length(map_pattern);
+const map_pattern_length = String.length(map_pattern);
 
 const color_index = (c :: Char) -> Int => (
-    StringMod.index_of(map_pattern, c)
+    String.index_of(map_pattern, c)
 );
 
 const move_distance = (pos :: Int, c :: Char) -> Int => (
@@ -21,9 +21,9 @@ const move_distance = (pos :: Int, c :: Char) -> Int => (
 let solve_line = (input :: String) => (
     println("solving...");
     let mut program = input
-        |> StringMod.iter_todo_rename
+        |> String.iter_todo_rename
         |> ArrayList.from_iter[Char];
-    if not part1 then (
+    if part is :Part2 then (
         ArrayList.sort_with[Char](&mut program, (&a, &b) => (
             move_distance(0, a) > move_distance(0, b)
         ));
@@ -43,7 +43,7 @@ let solve_line = (input :: String) => (
     debug.println(pos);
 );
 
-for line in input |> StringMod.lines do (
+for line in input |> String.lines do (
     if line == "" then continue;
     solve_line(line);
 );

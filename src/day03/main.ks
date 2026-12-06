@@ -1,19 +1,19 @@
 include "../common.ks";
-let { .part1, .input } :: Input = read_input(__FILE__);
+let { .part, .input } :: Input = read_input(__FILE__);
 
 for case in (
     input
-        |> StringMod.split_str("\n\n")
+        |> String.split_str("\n\n")
         |> std.iter.filter[String](case => case^ != "")
 ) do (
     let lines = case
-        |> StringMod.lines
+        |> String.lines
         |> std.iter.filter[String](line => line^ != "")
         |> ArrayList.from_iter[String];
     debug.println(lines);
     let n = &lines |> ArrayList.length[String];
-    let m = (&lines |> ArrayList.at[String](0))^ |> StringMod.length;
-    let max_dj = if part1 then 1 else n;
+    let m = (&lines |> ArrayList.at[String](0))^ |> String.length;
+    let max_dj = if part is :Part1 then 1 else n;
     let mut answer = 0;
     const Pos = type {
         .i :: Int,
@@ -27,7 +27,7 @@ for case in (
     ) do (
         for { j, c } in (
             line
-                |> StringMod.iter_todo_rename
+                |> String.iter_todo_rename
                 |> std.iter.enumerate[Char]
         ) do (
             if c != '#' then continue;
@@ -46,7 +46,9 @@ for case in (
             let dj = tree_a.j - j;
             if di < 1 then continue;
             if dj < 0 then continue;
-            if part1 and dj != 0 then continue;
+            if part is :Part1 then (
+                if dj != 0 then continue;
+            );
             let at = (ci :: Int, cj :: Int) -> Bool => with_return (
                 let i = i + di * ci + dj * cj;
                 let j = j + dj * ci - di * cj;
@@ -54,7 +56,7 @@ for case in (
                     return false;
                 );
                 (&lines |> ArrayList.at[String](i))^
-                    |> StringMod.at(j) == '#'
+                    |> String.at(j) == '#'
             );
             if at(0, 1) and at(1, 1) then (
                 answer += 1;

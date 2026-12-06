@@ -1,5 +1,5 @@
 include "../common.ks";
-let { .part1, .input } :: Input = read_input(__FILE__);
+let { .part, .input } :: Input = read_input(__FILE__);
 
 const range_step = (
     start :: Int,
@@ -20,7 +20,7 @@ const solve = (pattern :: String) -> Int => with_return (
         print("solving ");
         debug.println(pattern);
     );
-    for program_length in 1..(StringMod.length(pattern) + 1) do (
+    for program_length in 1..(String.length(pattern) + 1) do (
         @comment_out (
             print("trying program length = ");
             debug.println(program_length);
@@ -30,10 +30,10 @@ const solve = (pattern :: String) -> Int => with_return (
                 let mut c = '?';
                 for pos in range_step(
                     i,
-                    StringMod.length(pattern),
+                    String.length(pattern),
                     .step = program_length,
                 ) do (
-                    let pattern_c = pattern |> StringMod.at(pos);
+                    let pattern_c = pattern |> String.at(pos);
                     if c == '?' then (
                         c = pattern_c;
                     ) else if pattern_c != '?' and c != pattern_c then (
@@ -57,8 +57,8 @@ const solve = (pattern :: String) -> Int => with_return (
 );
 
 let mut answer = 0;
-if part1 then (
-    for line in input |> StringMod.lines do (
+if part is :Part1 then (
+    for line in input |> String.lines do (
         if line == "" then continue;
         let line_answer = solve(line);
         print("answer for ");
@@ -69,8 +69,8 @@ if part1 then (
     );
 ) else (
     let mut full = "";
-    for line in input |> StringMod.lines do (
-        full = StringMod.concat(full, line);
+    for line in input |> String.lines do (
+        full = String.concat(full, line);
     );
     answer += solve(full);
 );
