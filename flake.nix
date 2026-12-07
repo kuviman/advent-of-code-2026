@@ -36,6 +36,7 @@
             sed 's/extern //g' | ${pkgs.qbe}/bin/qbe
           '')
           scala
+          metals
         ];
         KAVPATH = "${kav}/lib/kav";
       };
