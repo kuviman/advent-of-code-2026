@@ -1,4 +1,4 @@
-const PartArg = type oneof(
+const PartArg = type oneof (
     | :Part1
     | :Part2
 );
@@ -18,11 +18,11 @@ const parse_args = () -> Args => (
             |> std.iter.skip[String](1)
     ) do (
         if arg == "--part1" then (
-            part1 = :Part1;
+            part = :Part1;
             continue;
         );
         if arg == "--part2" then (
-            part1 = :Part2;
+            part = :Part2;
             continue;
         );
         input_file = String.concat(arg, ".txt");

@@ -9,20 +9,6 @@ const Graph = newtype {
     .vertex_ids :: ArrayList[Id],
 };
 
-const substring_from = (s :: String, i :: Int) -> String => (
-    String.substring(s, i, String.length(s) - i)
-);
-
-const split_once = (s :: String, c :: Char) -> Option[type { String, String }] => (
-    let i = String.index_of(s, c);
-    if i == -1 then (
-        :None
-    ) else :Some {
-        String.substring(s, 0, i),
-        substring_from(s, i + 1),
-    }
-);
-
 let mut graph :: Graph = {
     .adjacent = ArrayList.new(),
     .vertex_ids = ArrayList.new(),
@@ -33,7 +19,7 @@ for { i, line } in input |> String.lines |> std.iter.enumerate do (
     debug.println(i);
     let line = line |> String.trim;
     if line == "" then continue;
-    let :Some { id_s, adjacent } :: Option[type { _, _ }] = split_once(line, '-');
+    let :Some { id_s, adjacent } :: Option[type { _, _ }] = String.split_once(line, '-');
     let id = parse(id_s);
     while id >= &graph.adjacent |> ArrayList.length do (
         &mut graph.adjacent |> ArrayList.push_back(ArrayList.new());
