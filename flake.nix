@@ -35,6 +35,7 @@
           (pkgs.writeShellScriptBin "qbe" ''
             sed 's/extern //g' | ${pkgs.qbe}/bin/qbe
           '')
+          scala
         ];
         KAVPATH = "${kav}/lib/kav";
       };
