@@ -41,6 +41,8 @@
           metals
           asm-lsp
           gdb
+          nasm
+          nasmfmt
         ];
         KAVPATH = "${kav}/lib/kav";
       };
