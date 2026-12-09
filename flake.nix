@@ -39,6 +39,8 @@
           '')
           scala
           metals
+          asm-lsp
+          gdb
         ];
         KAVPATH = "${kav}/lib/kav";
       };
