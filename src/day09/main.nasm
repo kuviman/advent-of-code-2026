@@ -102,11 +102,15 @@ strfind:
 
 ; args:
 ; - rsi :: cstr
-; modifies: rdi, rax, rbx, rcx
+; modifies: rdi, rax, rbx, rcx, rdx
 write:
     mov rdi, rsi
     call strlen
     syscall_write 1, rsi, rdx
+    ret
+
+writeln:
+    syscall_write 1, str_newline, 1
     ret
 
 ; args:
@@ -437,7 +441,30 @@ write_int:
 
 _start:
     brk_allocate_exact 1000000000
-    mov rdi, input_path
+    mov qword [input_path], default_input_path
+    mov rax, [rsp]
+    mov [argc], rax
+    ; call write_int
+    mov [argi], 1
+.parse_args_loop:
+    mov rax, [argc]
+    cmp [argi], rax
+    jge .end_parse_args
+    mov rax, [argi]
+    mov rsi, [rsp+(rax+1)*QWORD_SIZE]
+    ; call write
+    ; call writeln
+    cmp [rsi], '-'
+    jne .not_dash
+    ; todo --part2
+    jmp .end_parse_arg
+.not_dash:
+    mov [input_path], rsi
+.end_parse_arg:
+    inc qword [argi]
+    jmp .parse_args_loop
+.end_parse_args:
+    mov rdi, [input_path]
     call read_file
     mov [input], rax
     mov rdi, [input]
@@ -462,12 +489,13 @@ _start:
     syscall_exit 0
 
 section .data
-    input_path: db "input.txt", 0
+    default_input_path: db "example.txt", 0
     direction_names: dq str_down, str_up, str_right, str_left
     str_down: db "down", 0
     str_up: db "up", 0
     str_right: db "right", 0
     str_left: db "left", 0
+    str_newline: db `\n`, 0
     directions:
         dq 1, 0
         dq -1, 0
@@ -482,6 +510,9 @@ section .data
     connection_masks_all_len equ $ - connection_masks
 
 section .bss
+    input_path: resq 1
+    argi: resq 1
+    argc: resq 1
     dynamic_memory: resq 1
     next_allocation: resq 1
     rows: resq 1
