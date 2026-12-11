@@ -45,6 +45,7 @@
           nasmfmt
           wasmtime
           wasm-tools
+          wasm-language-tools
           wabt
         ];
         KAVPATH = "${kav}/lib/kav";
