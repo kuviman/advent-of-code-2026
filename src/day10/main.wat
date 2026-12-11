@@ -17,13 +17,17 @@
         (i32.const 999))
     (global $newlines (mut i32)
         (i32.const 999))
-    (data $newlines_data "\n\n")
+    (data $newlines_data "\n\n\n\n\n\n\n\n\n\n")
+    (global $newlines_data_len i32
+        (i32.const 10))
 
     (global $write-char (mut i32)
         (i32.const 999))
     (global $str_solving (mut i32)
         (i32.const 999))
-    (data $str_solving_data "solving region\n\u{0}")
+    (data $str_solving_data "solving region\n\00")
+    (global $str_solving_data_len i32
+        (i32.const 16))
 
     (table 1000 funcref)
     (elem
@@ -214,22 +218,22 @@
 
         (global.set $newlines
             (call $allocate
-                (i32.const 2)))
+                (global.get $newlines_data_len)))
         (memory.init $newlines_data
             (global.get $newlines)
             (i32.const 0)
-            (i32.const 2))
+            (global.get $newlines_data_len))
 
         (global.set $write-char
             (call $allocate
                 (i32.const 1)))
         (global.set $str_solving
             (call $allocate
-                (i32.const 20)))
+                (global.get $str_solving_data_len)))
         (memory.init $str_solving_data
             (global.get $str_solving)
             (i32.const 0)
-            (i32.const 16))
+            (global.get $str_solving_data_len))
 
         (global.set $input
             (call $allocate
