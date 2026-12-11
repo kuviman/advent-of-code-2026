@@ -27,7 +27,7 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           lean
-          clang
+          clang-tools
           inputs.futhark.packages.${system}.default
           inputs.kast.packages.${system}.default
           inputs.ante.packages.${system}.ante
@@ -43,6 +43,9 @@
           gdb
           nasm
           nasmfmt
+          wasmtime
+          wasm-tools
+          wabt
         ];
         KAVPATH = "${kav}/lib/kav";
       };
