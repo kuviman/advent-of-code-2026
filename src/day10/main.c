@@ -91,7 +91,7 @@ int main() {
   // Set up our compilation context. Note that we could also work with a
   // `wasm_config_t` here to configure what feature are enabled and various
   // compilation settings.
-  printf("Initializing...\n");
+  // printf("Initializing...\n");
   wasm_engine_t *engine = wasm_engine_new();
   assert(engine != NULL);
 
@@ -124,7 +124,7 @@ int main() {
   wasm_byte_vec_delete(&wat);
 
   // Now that we've got our binary webassembly we can compile our module.
-  printf("Compiling module...\n");
+  // printf("Compiling module...\n");
   wasmtime_module_t *module = NULL;
   error = wasmtime_module_new(engine, (uint8_t *)wasm.data, wasm.size, &module);
   wasm_byte_vec_delete(&wasm);
@@ -135,7 +135,7 @@ int main() {
   // we'll be hooking up a thunk function to the `hello_callback` native
   // function above. Note that we can assign custom data, but we just use NULL
   // for now).
-  printf("Creating callback...\n");
+  // printf("Creating callback...\n");
   wasmtime_func_t print;
   {
     wasm_functype_t *ty = wasm_functype_new_2_0(wasm_valtype_new(WASM_I32),
@@ -155,7 +155,7 @@ int main() {
   // giving us an instance we can then execute exports from. Note that
   // instantiation can trap due to execution of the `start` function, so we need
   // to handle that here too.
-  printf("Instantiating module...\n");
+  // printf("Instantiating module...\n");
   wasm_trap_t *trap = NULL;
   wasmtime_instance_t instance;
   wasm_importtype_vec_t import_types;
@@ -181,7 +181,7 @@ int main() {
     exit_with_error("failed to instantiate", error, trap);
 
   // Lookup our `run` export function
-  printf("Extracting export...\n");
+  // printf("Extracting export...\n");
   wasmtime_extern_t run;
   bool ok = wasmtime_instance_export_get(context, &instance, "run",
                                          strlen("run"), &run);
@@ -196,7 +196,7 @@ int main() {
   assert(ok && item.kind == WASMTIME_EXTERN_MEMORY);
 
   // And call it!
-  printf("Calling export...\n");
+  // printf("Calling export...\n");
   error = wasmtime_func_call(context, &run.of.func, NULL, 0, NULL, 0, &trap);
   if (error != NULL || trap != NULL)
     exit_with_error("failed to call function", error, trap);
