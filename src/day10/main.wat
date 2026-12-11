@@ -34,25 +34,22 @@
         (local $i i32)
         (local.set $i
             (local.get $s))
-        (loop $loop
-            (i32.eq
-                (i32.load8_u
-                    (local.get $i))
-                (i32.const 0))
+        (loop $loop (result i32)
             (if
+                (i32.eq
+                    (i32.load8_u
+                        (local.get $i))
+                    (i32.const 0))
                 (then
                     (i32.sub
                         (local.get $i)
                         (local.get $s))
-                    (return))
-                (else
-                    (local.set $i
-                        (i32.add
-                            (local.get $i)
-                            (i32.const 1)))
-                    br $loop)))
-        (unreachable)
-        (i32.const 0))
+                    (return)))
+            (local.set $i
+                (i32.add
+                    (local.get $i)
+                    (i32.const 1)))
+            (br $loop)))
 
     (func $print-cstr (param $s i32)
         (local.get $s)
@@ -73,7 +70,7 @@
         (local.set $i
             (i32.const 0))
         ;; while $i + $p_len <= $s_len
-        (loop $loop
+        (loop $loop_i
             (if
                 (i32.le_s
                     (i32.add
@@ -88,7 +85,7 @@
                     (block $check
                         (local.set $j
                             (i32.const 0))
-                        (loop $loop
+                        (loop $loop_j
                             (if
                                 (i32.lt_s
                                     (local.get $j)
@@ -110,7 +107,7 @@
                                         (i32.add
                                             (local.get $j)
                                             (i32.const 1)))
-                                    br $loop)))
+                                    br $loop_j)))
                         (i32.add
                             (local.get $s)
                             (local.get $start))
@@ -126,7 +123,7 @@
                             (i32.add
                                 (local.get $i)
                                 (local.get $p_len))))
-                    br $loop)))
+                    br $loop_i)))
         (i32.add
             (local.get $s)
             (local.get $start))
