@@ -148,11 +148,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796681735,
-        "narHash": "sha256-LryxVB/YyLwwpwV55sz7UknHOfCtoYJ2z2Fj9xLxKWo=",
+        "lastModified": 1796992053,
+        "narHash": "sha256-gtrb0rmKEwKMBH1HhWWFzYg/MQV/xbzzPXAi2oPvsRM=",
         "owner": "diku-dk",
         "repo": "futhark",
-        "rev": "d651756454849f7dced9afc2f12b2036f18f674d",
+        "rev": "1901ce224d95be7b4fdebc450e79b3535e63b670",
         "type": "github"
       },
       "original": {

@@ -73,7 +73,7 @@ def solve (part: u8) (input: []u8) : []u8 =
   let positions = password_start..<password_start + password_length
   in map (find_char seed) positions
 
--- > :text solve 1 (io.loadbytes "example.txt")
--- > :text solve 2 (io.loadbytes "example.txt")
--- > :text solve 1 (io.loadbytes "input.txt")
--- > :text solve 2 (io.loadbytes "input.txt")
+-- > :string solve 1 (io.loadbytes "example.txt")
+-- > :string solve 2 (io.loadbytes "example.txt")
+-- > :string solve 1 (io.loadbytes "input.txt")
+-- > :string solve 2 (io.loadbytes "input.txt")
