@@ -64,7 +64,7 @@ static wasm_trap_t* get_input_callback(
     wasmtime_memory_t* memory = &memory_extern.of.memory;
     int32_t s = args[0].of.i32;
     uint8_t* raw_memory = wasmtime_memory_data(context, memory);
-    FILE* f = fopen("example.txt", "r");
+    FILE* f = fopen("input.txt", "r");
     assert(f != NULL);
     fseek(f, 0, SEEK_END);
     size_t input_len = ftell(f);
@@ -131,31 +131,23 @@ int main() {
     wasmtime_context_t* context = wasmtime_store_context(store);
 
     // Read our input file, which in this case is a wasm text file.
-    FILE* file = fopen("main.wat", "r");
+    FILE* file = fopen("main.wasm", "r");
     assert(file != NULL);
     fseek(file, 0L, SEEK_END);
     size_t file_size = ftell(file);
     fseek(file, 0L, SEEK_SET);
-    wasm_byte_vec_t wat;
-    wasm_byte_vec_new_uninitialized(&wat, file_size);
-    if (fread(wat.data, file_size, 1, file) != 1) {
+    wasm_byte_vec_t wasm;
+    wasm_byte_vec_new_uninitialized(&wasm, file_size);
+    if (fread(wasm.data, file_size, 1, file) != 1) {
         printf("> Error loading module!\n");
         return 1;
     }
     fclose(file);
 
-    // Parse the wat into the binary wasm format
-    wasm_byte_vec_t wasm;
-    wasmtime_error_t* error = wasmtime_wat2wasm(wat.data, wat.size, &wasm);
-    if (error != NULL) {
-        exit_with_error("failed to parse wat", error, NULL);
-    }
-    wasm_byte_vec_delete(&wat);
-
     // Now that we've got our binary webassembly we can compile our module.
     // printf("Compiling module...\n");
     wasmtime_module_t* module = NULL;
-    error =
+    wasmtime_error_t* error =
         wasmtime_module_new(engine, (uint8_t*)wasm.data, wasm.size, &module);
     wasm_byte_vec_delete(&wasm);
     if (error != NULL) {
