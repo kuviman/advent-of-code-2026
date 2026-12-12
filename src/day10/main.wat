@@ -63,6 +63,99 @@
 
     (type $func_str (func (param $s i32) (param $s_len i32)))
 
+    ;; queue repr: idx, len, cap, ...data
+    (func $queue_new (param $capacity i32) (result i32)
+        (local $q i32)
+        (local.set $q
+            (call $allocate
+                (i32.add
+                    (local.get $capacity)
+                    (i32.const 8))))
+        (i32.store
+            (local.get $q)
+            (i32.const 0))
+        (i32.store
+            (i32.add
+                (local.get $q)
+                (i32.const 4))
+            (i32.const 0))
+        (i32.store
+            (i32.add
+                (local.get $q)
+                (i32.const 8))
+            (local.get $capacity))
+        (local.get $q))
+    (func $queue_push (param $q i32) (param $value i32)
+        (local $len i32)
+        (local $capacity i32)
+        (local.set $len
+            (i32.load
+                (i32.add
+                    (local.get $q)
+                    (i32.const 4))))
+        (local.set $capacity
+            (i32.load
+                (i32.add
+                    (local.get $q)
+                    (i32.const 8))))
+        (i32.store
+            (i32.add
+                (i32.add
+                    (local.get $q)
+                    (i32.const 12))
+                (i32.rem_u
+                    (i32.add
+                        (i32.load
+                            (local.get $q))
+                        (local.get $len))
+                    (local.get $capacity)))
+            (local.get $value))
+        (i32.store
+            (i32.add
+                (local.get $q)
+                (i32.const 4))
+            (i32.add
+                (local.get $len)
+                (i32.const 1))))
+
+    (func $queue_pop (param $q i32) (result i32)
+        (local $offset i32)
+        (local $len i32)
+        (local $capacity i32)
+        (local.set $offset
+            (i32.load
+                (local.get $q)))
+        (local.set $len
+            (i32.load
+                (i32.add
+                    (local.get $q)
+                    (i32.const 4))))
+        (local.set $capacity
+            (i32.load
+                (i32.add
+                    (local.get $q)
+                    (i32.const 8))))
+        (if
+            (i32.eq
+                (local.get $len)
+                (i32.const 0))
+            (then
+                (return
+                    (i32.const -1))))
+        (i32.load
+            (i32.add
+                (i32.add
+                    (local.get $q)
+                    (i32.const 12))
+                (local.get $offset)))
+        (i32.store
+            (local.get $q)
+            (i32.rem_u
+                (i32.add
+                    (local.get $offset)
+                    (i32.const 1))
+                (local.get $capacity))))
+
     (func $split
         (param $s i32) (param $s_len i32) (param $p i32) (param $p_len i32) (param $f funcref)
         (local $i i32)
