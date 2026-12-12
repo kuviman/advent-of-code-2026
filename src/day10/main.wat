@@ -26,8 +26,8 @@
     (global $symbols (mut i32)
         (i32.const 999))
     (global $symbols_data_len i32
-        (i32.const 5))
-    (data $symbols_data "(), -")
+        (i32.const 4))
+    (data $symbols_data "(), ")
     (global $symbol_open i32
         (i32.const 0))
     (global $symbol_close i32
@@ -36,8 +36,6 @@
         (i32.const 2))
     (global $symbol_space i32
         (i32.const 3))
-    (global $symbol_minus i32
-        (i32.const 4))
 
     (global $write-char (mut i32)
         (i32.const 999))
@@ -376,7 +374,7 @@
 
     (func $map_new (result (ref $map))
         (struct.new $map
-            (i32.const 0)
+            (i32.const -1)
             (array.new $map_next
                 (ref.null $map)
                 (i32.const 100))))
@@ -440,7 +438,7 @@
             (local.get $map)
             (local.get $value)))
 
-    ;; 0 if not found
+    ;; -1 if not found
     (func $map_get
         (param $map (ref $map)) (param $state (ref $state)) (result i32)
         (local $i i32)
@@ -467,7 +465,7 @@
                             (local.get $next))
                         (then
                             (return
-                                (i32.const 0))))
+                                (i32.const -1))))
                     (local.set $map
                         (ref.as_non_null
                             (local.get $next)))
@@ -482,7 +480,7 @@
                             (local.get $next))
                         (then
                             (return
-                                (i32.const 0))))
+                                (i32.const -1))))
                     (local.set $map
                         (ref.as_non_null
                             (local.get $next)))
@@ -631,9 +629,6 @@
     (func $print-comma
         (call $print-symbol
             (global.get $symbol_comma)))
-    (func $print-minus
-        (call $print-symbol
-            (global.get $symbol_minus)))
     (func $print-open
         (call $print-symbol
             (global.get $symbol_open)))
@@ -681,28 +676,25 @@
                             (i32.const 1)))
                     br $loop))))
 
-    (func $abs_i32 (param $x i32) (result i32)
-        (if (result i32)
-            (i32.gt_s
-                (local.get $x)
-                (i32.const 0))
-            (then
-                (local.get $x))
-            (else
-                (i32.sub
-                    (i32.const 0)
-                    (local.get $x)))))
-
     (func $bfs
-        (param $grid (ref $grid)) (param $state (ref $state)) (param $final_state (ref $state)) (result i32)
+        (param $grid (ref $grid)) (param $state (ref $state)) (result i32)
         (local $q (ref $queue))
+        (local $rows i32)
+        (local $cols i32)
         (local $distances (ref $map))
         (local $cur_distance i32)
         (local $dir i32)
         (local $dir_di i32)
         (local $dir_dj i32)
         (local $new_state (ref $state))
-        (local $new_dist i32)
+        (local.set $rows
+            (array.len
+                (local.get $grid)))
+        (local.set $cols
+            (array.len
+                (array.get $grid
+                    (local.get $grid)
+                    (i32.const 0))))
         (local.set $distances
             (call $map_new))
         (local.set $q
@@ -714,14 +706,7 @@
         (call $map_set
             (local.get $distances)
             (local.get $state)
-            (i32.const 1))
-        (call $queue_push
-            (local.get $q)
-            (local.get $final_state))
-        (call $map_set
-            (local.get $distances)
-            (local.get $final_state)
-            (i32.const -1))
+            (i32.const 0))
         (loop $bfs_loop (result i32)
             (local.set $state
                 (ref.as_non_null
@@ -736,8 +721,15 @@
             (call $print-space)
             (call $print-int
                 (local.get $cur_distance)
-                (i64.extend_i32_s))
+                (i64.extend_i32_u))
             (call $print-newline);)
+            (if
+                (call $is_final
+                    (local.get $grid)
+                    (local.get $state))
+                (then
+                    (return
+                        (local.get $cur_distance))))
             (local.set $dir
                 (i32.const 0))
             (local.set $dir_di
@@ -756,49 +748,26 @@
                                 (local.get $state)
                                 (local.get $dir_di)
                                 (local.get $dir_dj)))
-                        (local.set $new_dist
-                            (call $map_get
-                                (local.get $distances)
-                                (local.get $new_state)))
                         (if
                             (i32.eq
-                                (local.get $new_dist)
-                                (i32.const 0))
+                                (call $map_get
+                                    (local.get $distances)
+                                    (local.get $new_state))
+                                (i32.const -1))
                             (then
+                                (;(call $print-space)
+                                (call $print-state
+                                    (local.get $new_state))
+                                (call $print-newline);)
                                 (call $map_set
                                     (local.get $distances)
                                     (local.get $new_state)
                                     (i32.add
                                         (local.get $cur_distance)
-                                        (if (result i32)
-                                            (i32.lt_s
-                                                (local.get $cur_distance)
-                                                (i32.const 0))
-                                            (then
-                                                (i32.const -1))
-                                            (else
-                                                (i32.const 1)))))
+                                        (i32.const 1)))
                                 (call $queue_push
                                     (local.get $q)
-                                    (local.get $new_state)))
-                            (else
-                                (if
-                                    (i32.lt_s
-                                        (local.get $new_dist)
-                                        (i32.const 0))
-                                    (i32.lt_s
-                                        (local.get $cur_distance)
-                                        (i32.const 0))
-                                    (i32.ne)
-                                    (then
-                                        (call $abs_i32
-                                            (local.get $new_dist))
-                                        (call $abs_i32
-                                            (local.get $cur_distance))
-                                        (i32.add)
-                                        (i32.sub
-                                            (i32.const 1))
-                                        (return)))))
+                                    (local.get $new_state))))
                         (local.get $dir_di)
                         (i32.sub
                             (i32.const 0)
@@ -816,7 +785,6 @@
         (local $i i32)
         (local $j i32)
         (local $start_state (ref $state))
-        (local $final_state (ref $state))
         (local $row (ref $row))
         (local $result i32)
         (local $pos (ref $pos))
@@ -825,8 +793,6 @@
         (local.set $result
             (i32.const 0))
         (local.set $start_state
-            (array.new_fixed $state 0))
-        (local.set $final_state
             (array.new_fixed $state 0))
         (loop $loop_i
             (if
@@ -853,31 +819,27 @@
                                         (array.get $row
                                             (local.get $row)
                                             (local.get $j))
-                                        (i32.const 83))
-                                    (then
-                                        (local.set $pos
-                                            (struct.new $pos
-                                                (local.get $i)
-                                                (local.get $j)))
-                                        (local.set $final_state
-                                            (call $state_append
-                                                (local.get $final_state)
-                                                (local.get $pos)))))
-                                (if
-                                    (i32.eq
-                                        (array.get $row
-                                            (local.get $row)
-                                            (local.get $j))
                                         (i32.const 64))
                                     (then
                                         (local.set $pos
                                             (struct.new $pos
                                                 (local.get $i)
                                                 (local.get $j)))
-                                        (local.set $start_state
-                                            (call $state_append
-                                                (local.get $start_state)
-                                                (local.get $pos)))))
+                                        (if
+                                            (global.get $part2)
+                                            (then
+                                                (local.set $start_state
+                                                    (call $state_append
+                                                        (local.get $start_state)
+                                                        (local.get $pos))))
+                                            (else
+                                                (call $bfs
+                                                    (local.get $grid)
+                                                    (array.new_fixed $state 1
+                                                        (local.get $pos)))
+                                                (local.set $result
+                                                    (i32.add
+                                                        (local.get $result)))))))
                                 (local.set $j
                                     (i32.add
                                         (local.get $j)
@@ -893,8 +855,7 @@
             (then
                 (call $bfs
                     (local.get $grid)
-                    (local.get $start_state)
-                    (local.get $final_state)))
+                    (local.get $start_state)))
             (else
                 (local.get $result))))
 
@@ -941,16 +902,6 @@
 
     (func $print-int (param $x i64)
         (local $p i64)
-        (if
-            (i64.lt_s
-                (local.get $x)
-                (i64.const 0))
-            (then
-                (call $print-minus)
-                (local.set $x
-                    (i64.sub
-                        (i64.const 0)
-                        (local.get $x)))))
         (local.set $p
             (i64.const 1))
         (loop $loop
