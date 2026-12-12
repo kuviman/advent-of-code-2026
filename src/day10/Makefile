@@ -1,2 +1,2 @@
 main.exe: main.c
-	gcc main.c -o main.exe -lwasmtime
+	gcc -g main.c -o main.exe -lwasmtime

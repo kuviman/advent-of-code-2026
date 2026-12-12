@@ -14,6 +14,7 @@ You can build and run this example using cmake:
 #include <stdlib.h>
 #include <wasm.h>
 #include <wasmtime.h>
+#include <wasmtime/config.h>
 #include <wasmtime/func.h>
 
 int strn_str_cmp(const char* a, size_t an, const char* b) {
@@ -113,7 +114,13 @@ int main() {
     // `wasm_config_t` here to configure what feature are enabled and various
     // compilation settings.
     // printf("Initializing...\n");
-    wasm_engine_t* engine = wasm_engine_new();
+    wasm_config_t* wasm_config = wasm_config_new();
+    wasmtime_config_debug_info_set(wasm_config, true);
+    wasmtime_config_cranelift_opt_level_set(
+        wasm_config,
+        WASMTIME_OPT_LEVEL_NONE
+    );
+    wasm_engine_t* engine = wasm_engine_new_with_config(wasm_config);
     assert(engine != NULL);
 
     // With an engine we can create a *store* which is a long-lived group of
