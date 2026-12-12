@@ -64,7 +64,7 @@ static wasm_trap_t* get_input_callback(
     wasmtime_memory_t* memory = &memory_extern.of.memory;
     int32_t s = args[0].of.i32;
     uint8_t* raw_memory = wasmtime_memory_data(context, memory);
-    FILE* f = fopen("example.txt", "r");
+    FILE* f = fopen("input.txt", "r");
     assert(f != NULL);
     fseek(f, 0, SEEK_END);
     size_t input_len = ftell(f);

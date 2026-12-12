@@ -341,50 +341,77 @@
                     (i32.const 1)))
             (br $loop)))
 
-    (func $grid_new
-        (param $rows i32) (param $cols i32) (param $value i32) (result (ref $grid))
-        (local $grid (ref $grid))
-        (local.set $grid
-            (array.new_fixed $grid 0))
-        (loop $row_loop
-            (if
-                (i32.ne
-                    (local.get $rows)
-                    (i32.const 0))
-                (then
-                    (call $grid_append
-                        (local.get $grid)
-                        (array.new $row
-                            (local.get $value)
-                            (local.get $cols)))
-                    (local.set $grid)
-                    (local.set $rows
-                        (i32.sub
-                            (local.get $rows)
-                            (i32.const 1)))
-                    (br $row_loop))))
-        (local.get $grid))
-
     (rec
-        (type $map_next (array (mut (ref null $map))))
+        (type $map_kv
+            (struct
+                (field $key i32)
+                (field $value (ref $map))))
+        (type $map_next (array (mut (ref $map_kv))))
         (type $map
             (struct
                 (field $value (mut i32))
-                (field $next (ref $map_next)))))
+                (field $next (mut (ref $map_next))))))
 
     (func $map_new (result (ref $map))
         (struct.new $map
             (i32.const -1)
-            (array.new $map_next
-                (ref.null $map)
-                (i32.const 100))))
+            (array.new_fixed $map_next 0)))
 
     (func $map_next_get
         (param $map (ref $map)) (param $c i32) (result (ref null $map))
-        (array.get $map_next
+        (local $i i32)
+        (local $next (ref $map_next))
+        (local $kv (ref $map_kv))
+        (local.set $next
             (struct.get $map $next
-                (local.get $map))
-            (local.get $c)))
+                (local.get $map)))
+        (loop $loop
+            (if
+                (i32.lt_u
+                    (local.get $i)
+                    (array.len
+                        (local.get $next)))
+                (then
+                    (local.set $kv
+                        (array.get $map_next
+                            (local.get $next)
+                            (local.get $i)))
+                    (if
+                        (i32.eq
+                            (struct.get $map_kv $key
+                                (local.get $kv))
+                            (local.get $c))
+                        (then
+                            (local.get $kv)
+                            (struct.get $map_kv $value)
+                            (return)))
+                    (local.set $i
+                        (i32.add
+                            (local.get $i)
+                            (i32.const 1)))
+                    br $loop)))
+        (ref.null $map))
+
+    (func $map_next_append
+        (param $next (ref $map_next)) (param $key i32) (param $value (ref $map)) (result (ref $map_next))
+        (local $result (ref $map_next))
+        (local.set $result
+            (array.new $map_next
+                (struct.new $map_kv
+                    (local.get $key)
+                    (local.get $value))
+                (i32.add
+                    (array.len
+                        (local.get $next))
+                    (i32.const 1))))
+        (array.copy $map_next $map_next
+            (local.get $result)
+            (i32.const 0)
+            (local.get $next)
+            (i32.const 0)
+            (array.len
+                (local.get $next)))
+        (local.get $result))
 
     (func $map_next_force
         (param $map (ref $map)) (param $c i32) (result (ref $map))
@@ -394,11 +421,13 @@
         (if
             (ref.is_null)
             (then
-                (array.set $map_next
-                    (struct.get $map $next
-                        (local.get $map))
-                    (local.get $c)
-                    (call $map_new))))
+                (struct.set $map $next
+                    (local.get $map)
+                    (call $map_next_append
+                        (struct.get $map $next
+                            (local.get $map))
+                        (local.get $c)
+                        (call $map_new)))))
         (call $map_next_get
             (local.get $map)
             (local.get $c))
@@ -524,13 +553,6 @@
             (local.get $grid)
             (local.get $state)
             (ref.func $is_shelter)))
-
-    (func $is_valid
-        (param $grid (ref $grid)) (param $state (ref $state)) (result i32)
-        (call $check_state
-            (local.get $grid)
-            (local.get $state)
-            (ref.func $not_wall)))
 
     (func $check_state
         (param $grid (ref $grid)) (param $state (ref $state)) (param $f funcref) (result i32)
@@ -699,7 +721,7 @@
             (call $map_new))
         (local.set $q
             (call $queue_new
-                (i32.const 1000000)))
+                (i32.const 10000000)))
         (call $queue_push
             (local.get $q)
             (local.get $state))
