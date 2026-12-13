@@ -170,11 +170,11 @@
         "tcc-overlay": "tcc-overlay_2"
       },
       "locked": {
-        "lastModified": 1796675367,
-        "narHash": "sha256-XfiIODnEG0uWSeTdwiIt+/fNOtn05diDn6Ffuy010N0=",
+        "lastModified": 1797158671,
+        "narHash": "sha256-eeskRxCWPPtyP2IrEi0QGaHNL76FtY437D4rY6KOJL8=",
         "ref": "self-host",
-        "rev": "53e96cea56969cda7a929d1622cd4ecaece4c6af",
-        "revCount": 410,
+        "rev": "37fbb412c1ef7858dbce7806209f7d2a4316b98a",
+        "revCount": 416,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kast-lang/kast"

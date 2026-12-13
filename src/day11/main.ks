@@ -79,7 +79,7 @@ impl Instruction as module (
     );
 );
 
-let mut instructions = ArrayList.new[Instruction]();
+let mut instructions :: ArrayList[Instruction] = ArrayList.new[Instruction]();
 for mut line in input |> String.lines do (
     line = line |> String.trim;
     line = match line |> String.strip_prefix("acc = ") with (
@@ -125,28 +125,167 @@ match part with (
         debug.println(acc);
     )
     | :Part2 => (
-        let mut states = ArrayList.new();
-        let dedup = () => (
-            &mut states |> ArrayList.sort;
-            &mut states |> ArrayList.dedup;
+        const Segment = newtype {
+            # inclusive
+            .start :: Option[Int],
+            # inclusive
+            .end :: Option[Int],
+            .equations :: Int,
+        };
+        impl Segment as module (
+            const apply_operation = (self :: Segment, op :: Operation) -> Segment => (
+                match op with (
+                    | :Add x => {
+                        .start = self.start |> Option.map(start => start + x),
+                        .end = self.end |> Option.map(end => end + x),
+                        .equations = self.equations,
+                    }
+                    | :SubFrom x => {
+                        .end = self.start |> Option.map(start => x - start),
+                        .start = self.end |> Option.map(end => x - end),
+                        .equations = self.equations,
+                    }
+                )
+            );
+            const intersect = (
+                self :: Segment,
+                start :: Option[Int],
+                end :: Option[Int],
+            ) -> Option[Segment] => with_return (
+                let new_start = Option.union_with(
+                    self.start,
+                    start,
+                    max[Int],
+                );
+                let new_end = Option.union_with(
+                    self.end,
+                    end,
+                    min[Int],
+                );
+                if new_start is :Some start then (
+                    if new_end is :Some end then (
+                        if end < start then (
+                            return :None;
+                        );
+                    )
+                );
+                :Some {
+                    .start = new_start,
+                    .end = new_end,
+                    .equations = self.equations,
+                }
+            );
+            const split = (
+                self :: Segment,
+                condition :: Condition,
+                cond_is_true :: Bool,
+            ) -> Option[Segment] => (
+                match condition with (
+                    | :LessThan x => (
+                        if cond_is_true then (
+                            intersect(self, :None, :Some (x - 1))
+                        ) else (
+                            intersect(self, :Some x, :None)
+                        )
+                    )
+                    | :GreaterThan x => (
+                        if cond_is_true then (
+                            intersect(self, :Some (x + 1), :None)
+                        ) else (
+                            intersect(self, :None, :Some x)
+                        )
+                    )
+                )
+            );
         );
-        &mut states |> ArrayList.push_back(2026);
-        for i in std.range.reverse_range(0, ArrayList.length(&instructions)) do (
-            print(to_string(&i));
-            print(": ");
-            println(to_string(&ArrayList.length(&states)));
-            let instruction = instructions.[i];
-            let mut prev_states = ArrayList.new();
-            for state in states |> ArrayList.into_iter do (
-                &mut prev_states |> ArrayList.extend(
-                    instruction
-                        |> Instruction.apply_reverse(state)
-                        |> ArrayList.into_iter
+        const merge = (segments :: ArrayList[Segment]) -> ArrayList[Segment] => (
+            # debug.println(segments);
+            let mut splits = ArrayList.new();
+            for segment in &segments |> ArrayList.iter_todo_rename do (
+                if segment^.start is :Some start then (
+                    &mut splits |> ArrayList.push_back(start);
+                );
+                if segment^.end is :Some end then (
+                    &mut splits |> ArrayList.push_back(end + 1);
                 );
             );
-            states = prev_states;
-            dedup();
+            &mut splits |> ArrayList.sort;
+            &mut splits |> ArrayList.dedup;
+            # debug.println(splits);
+            let mut result = ArrayList.new[Segment]();
+            let add_split = (start :: Option[Int], end :: Option[Int]) => (
+                let mut equations = 0;
+                for &segment in &segments |> ArrayList.iter_todo_rename do (
+                    if Segment.intersect(segment, start, end) is :Some _ then (
+                        equations += segment.equations;
+                    );
+                );
+                &mut result |> ArrayList.push_back({
+                    .start,
+                    .end,
+                    .equations,
+                });
+            );
+            if not ArrayList.is_empty(&splits) then (
+                add_split(:None, :Some (splits.[0] - 1));
+            ) else (
+                add_split(:None, :None);
+            );
+            for i in 0..ArrayList.length(&splits) - 1 do (
+                add_split(:Some splits.[i], :Some (splits.[i + 1] - 1));
+            );
+            if not ArrayList.is_empty(&splits) then (
+                let point = splits.[ArrayList.length(&splits) - 1];
+                add_split(:Some point, :None);
+            );
+            # debug.println(result);
+            result
         );
-        debug.print(states);
+        let mut segments = ArrayList.new[Segment]();
+        &mut segments |> ArrayList.push_back({
+            .start = :None,
+            .end = :None,
+            .equations = 1,
+        });
+        for ({ i, instruction } :: { _, Instruction }) in (
+            instructions
+                |> ArrayList.into_iter
+                |> std.iter.enumerate
+        ) do (
+            print(to_string(&i));
+            print(". ");
+            println(to_string(&ArrayList.length(&segments)));
+            # debug.println(segments);
+            let mut new_segments = ArrayList.new();
+            for segment in segments |> ArrayList.into_iter do (
+                if instruction.condition is :Some condition then (
+                    if segment |> Segment.split(condition, true) is :Some segment then (
+                        let segment = segment
+                            |> Segment.apply_operation(instruction.operation);
+                        &mut new_segments |> ArrayList.push_back(segment);
+                    );
+                    if segment |> Segment.split(condition, false) is :Some segment then (
+                        &mut new_segments |> ArrayList.push_back(segment);
+                    );
+                ) else (
+                    let segment = segment
+                        |> Segment.apply_operation(instruction.operation);
+                    &mut new_segments |> ArrayList.push_back(segment);
+                );
+            );
+            segments = merge(new_segments);
+        );
+        # debug.println(segments);
+        let final_state = 2026;
+        for segment in segments |> ArrayList.into_iter do (
+            if segment.start is :Some start then (
+                if final_state < start then continue;
+            );
+            if segment.end is :Some end then (
+                if final_state > end then continue;
+            );
+            let answer = segment.equations;
+            debug.println(answer);
+        );
     )
 );
