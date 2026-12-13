@@ -47,6 +47,10 @@
           wasm-tools
           wasm-language-tools
           wabt
+          rustc
+          rust-analyzer
+          rustfmt
+          cargo
         ];
         KAVPATH = "${kav}/lib/kav";
       };
