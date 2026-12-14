@@ -170,11 +170,11 @@
         "tcc-overlay": "tcc-overlay_2"
       },
       "locked": {
-        "lastModified": 1797158671,
-        "narHash": "sha256-eeskRxCWPPtyP2IrEi0QGaHNL76FtY437D4rY6KOJL8=",
+        "lastModified": 1797221702,
+        "narHash": "sha256-Q2hshbszcUNjcKEbLdZ44hbfYA3eJAOAzx3dNkWGQTg=",
         "ref": "self-host",
-        "rev": "37fbb412c1ef7858dbce7806209f7d2a4316b98a",
-        "revCount": 416,
+        "rev": "884ffaae3186bc651ae8d897fc79efaa9cb7b0ee",
+        "revCount": 417,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kast-lang/kast"
@@ -196,11 +196,11 @@
         "tcc-overlay": "tcc-overlay"
       },
       "locked": {
-        "lastModified": 1796236143,
-        "narHash": "sha256-FS4LW3LoBOG713Fgte8t27/Loe9Q1NtgF9QGiUJOvOE=",
+        "lastModified": 1797192628,
+        "narHash": "sha256-1r92QW5Vhbr5mJvcUKj8Rm1XD2G13AxOI6ofnlmHnLk=",
         "owner": "kast-lang",
         "repo": "kast",
-        "rev": "9acdcececebd2dd855ee8712e5cd8123f7fd0674",
+        "rev": "c9419036c8ea1852c9ea09eb1386d790313493cb",
         "type": "github"
       },
       "original": {

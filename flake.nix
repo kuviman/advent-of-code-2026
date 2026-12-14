@@ -51,6 +51,7 @@
           rust-analyzer
           rustfmt
           cargo
+          flix
         ];
         KAVPATH = "${kav}/lib/kav";
       };
