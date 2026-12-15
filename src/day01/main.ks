@@ -6,7 +6,7 @@ let mut ids = ArrayList.new[Int]();
 for line in input |> String.lines do (
     if line == "" then continue;
     let id :: Int = parse(line);
-    &mut ids |> ArrayList.push_back[Int](id);
+    &mut ids |> ArrayList.push_back(id);
 );
 debug.println(&ids);
 const OccurencePair = type {
@@ -14,15 +14,14 @@ const OccurencePair = type {
     .id :: Int,
 };
 let mut occurences = ArrayList.new[OccurencePair]();
-for &id in &ids |> ArrayList.iter_todo_rename[Int] do (
-    while id >= &occurences |> ArrayList.length[OccurencePair] do (
-        &mut occurences |> ArrayList.push_back[OccurencePair]({
+for &id in &ids |> ArrayList.iter_todo_rename do (
+    while id >= &occurences |> ArrayList.length do (
+        &mut occurences |> ArrayList.push_back({
             .occurences = 0,
-            .id = &occurences |> ArrayList.length[OccurencePair],
+            .id = &occurences |> ArrayList.length,
         });
     );
-    let pair = &mut occurences |> ArrayList.at_mut[OccurencePair](id);
-    pair^.occurences += 1;
+    occurences.mut[id].occurences += 1;
 );
 # debug.println(&occurences);
 &mut occurences |> ArrayList.sort_with[OccurencePair](
@@ -33,11 +32,11 @@ for &id in &ids |> ArrayList.iter_todo_rename[Int] do (
     )
 );
 let mut result = 1;
-for pair in (
+for (pair :: OccurencePair) in (
     occurences
-        |> ArrayList.into_iter[OccurencePair]
-        |> std.iter.filter[OccurencePair](pair => pair^.occurences != 0)
-        |> std.iter.limit[OccurencePair](3)
+        |> ArrayList.into_iter
+        |> std.iter.filter((pair :: &OccurencePair) => pair^.occurences != 0)
+        |> std.iter.limit(3)
 ) do (
     debug.println(pair);
     result *= pair.id;

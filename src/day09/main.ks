@@ -8,7 +8,7 @@ let mut map = input
     |> String.lines
     |> std.iter.filter(line => line^ != "")
     |> std.iter.map(line => line |> String.iter_todo_rename |> ArrayList.from_iter)
-    |> ArrayList.from_iter[_];
+    |> ArrayList.from_iter;
 let map_rows = &map |> ArrayList.length;
 let map_cols = &map.[0] |> ArrayList.length;
 

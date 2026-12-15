@@ -4,15 +4,15 @@ let { .part, .input } :: Input = read_input(__FILE__);
 for case in (
     input
         |> String.split_str("\n\n")
-        |> std.iter.filter[String](case => case^ != "")
+        |> std.iter.filter(case => case^ != "")
 ) do (
     let lines = case
         |> String.lines
-        |> std.iter.filter[String](line => line^ != "")
-        |> ArrayList.from_iter[String];
+        |> std.iter.filter(line => line^ != "")
+        |> ArrayList.from_iter;
     debug.println(lines);
-    let n = &lines |> ArrayList.length[String];
-    let m = (&lines |> ArrayList.at[String](0))^ |> String.length;
+    let n = &lines |> ArrayList.length;
+    let m = lines.[0] |> String.length;
     let max_dj = if part is :Part1 then 1 else n;
     let mut answer = 0;
     const Pos = type {

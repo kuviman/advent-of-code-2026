@@ -6,6 +6,7 @@ const map_pattern_length = String.length(map_pattern);
 
 const color_index = (c :: Char) -> Int => (
     String.index_of(map_pattern, c)
+        |> Option.unwrap
 );
 
 const move_distance = (pos :: Int, c :: Char) -> Int => (
@@ -22,14 +23,14 @@ let solve_line = (input :: String) => (
     println("solving...");
     let mut program = input
         |> String.iter_todo_rename
-        |> ArrayList.from_iter[Char];
+        |> ArrayList.from_iter;
     if part is :Part2 then (
-        ArrayList.sort_with[Char](&mut program, (&a, &b) => (
+        ArrayList.sort_with(&mut program, (&a, &b) => (
             move_distance(0, a) > move_distance(0, b)
         ));
     );
     let mut pos = 0;
-    for &c in &program |> ArrayList.iter_todo_rename[Char] do (
+    for &c in &program |> ArrayList.iter_todo_rename do (
         let move = move_distance(pos, c);
         pos += move;
         print("moved ");
