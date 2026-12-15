@@ -44,11 +44,11 @@ let print_map = () => (
 );
 print_map();
 
-let mut number_of_walls = 0;
+let mut number_of_dots = 0;
 for row in 0..map_rows do (
     for col in 0..map_cols do (
-        if map.[row].[col] == '#' then (
-            number_of_walls += 1;
+        if map.[row].[col] == '.' then (
+            number_of_dots += 1;
         );
     );
 );
@@ -67,6 +67,7 @@ let save = () -> Savepoint => (
 
 let revert = (savepoint :: Savepoint) => (
     while &actions |> ArrayList.length > savepoint do (
+        number_of_dots += 1;
         let action = &mut actions
             |> ArrayList.pop_back()
             |> Option.unwrap;
@@ -75,8 +76,11 @@ let revert = (savepoint :: Savepoint) => (
 );
 
 let perform = (action :: Action) => (
-    # debug.println(action);
+    -- debug.println(action);
     map.mut[action.pos.0].mut[action.pos.1] = action.char;
+    number_of_dots -= 1;
+    -- print_map();
+    -- debug.println(number_of_dots);
     &mut actions |> ArrayList.push_back(action);
 );
 
@@ -214,18 +218,101 @@ const is_connected = (char :: Char, direction :: Direction) -> Bool => (
     Mask.contains(&symbol^.connection_mask, direction)
 );
 
+const LineEnd = newtype {
+    .pos :: Vec2,
+    .direction :: Direction,
+};
+
+let opposite_end :: ArrayList[ArrayList[Option[LineEnd]]] = (0..map_rows)
+    |> std.iter.map(_ => (
+        (0..map_cols)
+            |> std.iter.map(_ -> Option[_] => :None)
+            |> ArrayList.from_iter
+    ))
+    |> ArrayList.from_iter;
+
+let find_other_end = (start :: LineEnd) -> LineEnd => (
+    let { .pos = mut prev_pos, .direction = mut direction } :: LineEnd = start;
+    let mut pos = Vec2.add(prev_pos, Direction.to_vec(direction));
+    while char_at(pos) != '.' do (
+        if opposite_end.[pos.0].[pos.1] is :Some next_end then (
+            direction = next_end.direction;
+            pos = next_end.pos;
+            prev_pos = Vec2.sub(pos, Direction.to_vec(direction));
+        ) else unwindable find_next (
+            for next_direction in Direction.all() do (
+                if not is_connected(char_at(pos), next_direction) then continue;
+                let next_pos = Vec2.add(pos, Direction.to_vec(next_direction));
+                if next_pos.0 == prev_pos.0 and next_pos.1 == prev_pos.1 then continue;
+                direction = next_direction;
+                prev_pos = pos;
+                pos = next_pos;
+                unwind find_next ();
+            );
+            panic("failed to find next pos")
+        );
+    );
+    let end :: LineEnd = { .pos, .direction };
+    -- TODO caching is bugged but could help performance
+    -- opposite_end.[start.pos.0].[start.pos.1] = :Some end;
+    @comment_out (
+        print("other end of ");
+        debug.print(start);
+        print(" is ");
+        debug.println(end);
+    );
+    end
+);
+
 let deduce_cell = (pos :: Vec2) => with_return (
     if char_at(pos) != '.' then return;
+    let mut cant_connect_to :: Option[Vec2] = :None;
+    if part is :Part2 then (
+        for direction in Direction.all() do (
+            let c = char_at(Vec2.add(pos, Direction.to_vec(direction)));
+            if c != '.' and is_connected(c, Direction.opposite(direction)) then (
+                let other_end = find_other_end({ .pos, .direction });
+                cant_connect_to = :Some other_end.pos;
+                break;
+            );
+        );
+    );
     let check = (consider_dots) => (
         let mut connection_mask = Mask.empty();
         for direction in Direction.all() do (
-            let c = char_at(Vec2.add(pos, Direction.to_vec(direction)));
+            let npos = Vec2.add(pos, Direction.to_vec(direction));
+            let c = char_at(npos);
+            let can_connect = match cant_connect_to with (
+                | :None => true
+                | :Some pos => npos.0 != pos.0 or npos.1 != pos.1
+            );
+            @comment_out (
+                print("can connect to ");
+                debug.print(direction);
+                print(" = ");
+                debug.println(can_connect);
+            );
             if (
-                (c != '.' or consider_dots)
+                (can_connect or number_of_dots == 2)
+                and (c != '.' or consider_dots)
                 and is_connected(c, Direction.opposite(direction))
             ) then (
                 &mut connection_mask |> Mask.add(direction);
             );
+        );
+        @comment_out (
+            print("connections at ");
+            debug.print(pos);
+            print(", consider dots = ");
+            debug.print(consider_dots);
+            print(" = ");
+            for direction in Direction.all() do (
+                if Mask.contains(&connection_mask, direction) then (
+                    debug.print(direction);
+                    print(", ");
+                );
+            );
+            println("");
         );
         for symbol in &symbols |> ArrayList.iter_todo_rename do (
             if symbol^.char == '.' then continue;
@@ -238,17 +325,17 @@ let deduce_cell = (pos :: Vec2) => with_return (
                 for direction in Direction.all() do (
                     deduce_cell(Vec2.add(pos, Direction.to_vec(direction)));
                 );
+                -- todo deduce ends of merged line
             );
         );
     );
     check(true);
-    check(false);
+    if char_at(pos) == '.' then check(false);
 );
 
--- literally part1
-let stupid_deduce = () => (
+let deduce = () => (
     for i in 0..map_rows do (
-        print("stupid ");
+        print("deduce ");
         debug.println(i);
         for j in 0..map_cols do (
             deduce_cell({ i, j });
@@ -256,81 +343,7 @@ let stupid_deduce = () => (
     );
 );
 
-let check_single_loop = () => with_return (
-    let mut pos :: Vec2 = { 0, 0 };
-    let mut prev_pos :: Vec2 = { 0, 0 };
-    let mut visited_count = 0;
-    loop (
-        visited_count += 1;
-        let next_pos = unwindable find_next (
-            for direction in Direction.all() do (
-                if not is_connected(char_at(pos), direction) then continue;
-                let next_pos = Vec2.add(pos, Direction.to_vec(direction));
-                if next_pos.0 == prev_pos.0 and next_pos.1 == prev_pos.1 then continue;
-                unwind find_next next_pos;
-            );
-            panic("failed to find next pos")
-        );
-        prev_pos = pos;
-        pos = next_pos;
-        if pos.0 == 0 and pos.1 == 0 then (
-            return visited_count == map_rows * map_cols - number_of_walls;
-        );
-    )
-);
-
-unwindable answer (
-    module:
-
-    let brute = () => unwindable undo (
-        let pos = with_return (
-            for i in 0..map_rows do (
-                for j in 0..map_cols do (
-                    let pos :: Vec2 = { i, j };
-                    if char_at(pos) != '.' then continue;
-                    return pos;
-                )
-            );
-            -- no remaining dots
-            if check_single_loop() then (
-                unwind answer ();
-            );
-            unwind undo ()
-        );
-        print_map();
-        print("bruting at ");
-        debug.println(pos);
-        for symbol in &symbols |> ArrayList.iter_todo_rename do unwindable symbol_loop (
-            if symbol^.char == '.' then continue;
-            if symbol^.char == '#' then continue;
-            for direction in Direction.all() do (
-                let neighbor = char_at(Vec2.add(pos, Direction.to_vec(direction)));
-                if neighbor == '.' then (
-                    continue;
-                );
-                let a = is_connected(symbol^.char, direction);
-                let b = is_connected(neighbor, Direction.opposite(direction));
-                # debug.println({ symbol^.char, direction, a, b } :: { _, _, _, _ });
-                if a != b then unwind symbol_loop ();
-            );
-            print("trying at ");
-            debug.print(pos);
-            print(" symbol ");
-            debug.println(symbol^.char);
-            let saved = save();
-            perform({ .pos, .char = symbol^.char });
-            stupid_deduce();
-            brute();
-            revert(saved);
-        );
-    );
-
-    println("123");
-    stupid_deduce();
-    if part is :Part2 then (
-        brute();
-    );
-);
+deduce();
 
 print_map();
 
