@@ -8,10 +8,50 @@ let mut map = input
     |> String.lines
     |> std.iter.filter(line => line^ != "")
     |> std.iter.map(line => line |> String.iter_todo_rename |> ArrayList.from_iter)
-    |> ArrayList.from_iter;
-
+    |> ArrayList.from_iter[_];
 let map_rows = &map |> ArrayList.length;
 let map_cols = &map.[0] |> ArrayList.length;
+
+for row in 0..map_rows do (
+    for col in 0..map_cols do (
+        let mut char = map.[row].[col];
+        if char == '·' then (char = '.');
+        if char == '█' then (char = '#');
+        if char == '┃' then (char = '|');
+        if char == '━' then (char = '-');
+        if char == '┗' then (char = 'L');
+        if char == '┛' then (char = 'J');
+        if char == '┏' then (char = 'F');
+        if char == '┓' then (char = '7');
+        map.mut[row].mut[col] = char;
+    );
+);
+
+let print_map = () => (
+    for row in &map |> ArrayList.iter_todo_rename do (
+        for &char in row |> ArrayList.iter_todo_rename do (
+            if char == '.' then print("·");
+            if char == '#' then print("█");
+            if char == '|' then print("┃");
+            if char == '-' then print("━");
+            if char == 'L' then print("┗");
+            if char == 'J' then print("┛");
+            if char == 'F' then print("┏");
+            if char == '7' then print("┓");
+        );
+        println("");
+    );
+);
+print_map();
+
+let mut number_of_walls = 0;
+for row in 0..map_rows do (
+    for col in 0..map_cols do (
+        if map.[row].[col] == '#' then (
+            number_of_walls += 1;
+        );
+    );
+);
 
 const Action = newtype {
     .pos :: Vec2,
@@ -35,7 +75,7 @@ let revert = (savepoint :: Savepoint) => (
 );
 
 let perform = (action :: Action) => (
-    debug.println(action);
+    # debug.println(action);
     map.mut[action.pos.0].mut[action.pos.1] = action.char;
     &mut actions |> ArrayList.push_back(action);
 );
@@ -55,6 +95,30 @@ const Direction = newtype oneof (
     | :Left
 );
 impl Direction as module (
+    const all = () -> std.iter.Iterable[Direction] => {
+        .iter = f => (
+            f(:Up);
+            f(:Right);
+            f(:Down);
+            f(:Left);
+        ),
+    };
+    const to_vec = (self :: Direction) -> Vec2 => (
+        match self with (
+            | :Up => { -1, 0 }
+            | :Right => { 0, 1 }
+            | :Down => { 1, 0 }
+            | :Left => { 0, -1 }
+        )
+    );
+    const opposite = (self :: Direction) -> Direction => (
+        match self with (
+            | :Up => :Down
+            | :Right => :Left
+            | :Down => :Up
+            | :Left => :Right
+        )
+    );
     const index = (self :: Direction) -> Int => (
         match self with (
             | :Up => 0
@@ -72,51 +136,29 @@ impl Direction as module (
     );
 );
 
-const Mask = ArrayList[Direction];
+const Mask = newtype { .bitmask :: Int };
 impl Mask as module (
-    const empty = () -> Mask => ArrayList.new();
+    const empty = () -> Mask => { .bitmask = 0 };
     const single = (direction :: Direction) -> Mask => (
-        let mut mask = ArrayList.new();
-        &mut mask |> ArrayList.push_back(direction);
-        mask
+        { .bitmask = std.op.bit_shift_left(1, Direction.index(direction)) }
     );
+    const union = (a :: Mask, b :: Mask) -> Mask => {
+        .bitmask = std.op.bit_or(a.bitmask, b.bitmask),
+    };
     const double = (a :: Direction, b :: Direction) -> Mask => (
-        let mut mask = ArrayList.new();
-        &mut mask |> ArrayList.push_back(a);
-        &mut mask |> ArrayList.push_back(b);
-        mask
+        union(single(a), single(b))
     );
-    const all = () -> Mask => (
-        let mut mask = ArrayList.new[Direction]();
-        &mut mask |> ArrayList.push_back(:Up);
-        &mut mask |> ArrayList.push_back(:Right);
-        &mut mask |> ArrayList.push_back(:Down);
-        &mut mask |> ArrayList.push_back(:Left);
-        mask
-    );
+    const all = () -> Mask => {
+        .bitmask = 15,
+    };
     const add = (self :: &mut Mask, direction :: Direction) => (
-        self |> ArrayList.push_back(direction);
+        self^ = union(self^, single(direction));
     );
     const contains = (self :: &Mask, direction :: Direction) -> Bool => with_return (
-        let direction = Direction.index(direction);
-        for &d in self |> ArrayList.iter_todo_rename do (
-            if Direction.index(d) == direction then return true;
-        );
-        false
-    );
-    const to_bitmask = (self :: &Mask) -> Int => (
-        let mut result = 0;
-        for &d in self |> ArrayList.iter_todo_rename do (
-            let mut p = 1;
-            for _ in 0..Direction.index(d) do (
-                p *= 2;
-            );
-            result += p;
-        );
-        result
+        std.op.bit_and(self^.bitmask, single(direction).bitmask) != 0
     );
     const is_same = (a :: &Mask, b :: &Mask) -> Bool => (
-        to_bitmask(a) == to_bitmask(b)
+        a^.bitmask == b^.bitmask
     );
 );
 
@@ -172,30 +214,17 @@ const is_connected = (char :: Char, direction :: Direction) -> Bool => (
     Mask.contains(&symbol^.connection_mask, direction)
 );
 
-const directions :: ArrayList[Vec2] = (
-    let mut list = ArrayList.new[Vec2]();
-    &mut list |> ArrayList.push_back({ -1, 0 });
-    &mut list |> ArrayList.push_back({ 0, 1 });
-    &mut list |> ArrayList.push_back({ 1, 0 });
-    &mut list |> ArrayList.push_back({ 0, -1 });
-    list
-);
-
 let deduce_cell = (pos :: Vec2) => with_return (
     if char_at(pos) != '.' then return;
     let check = (consider_dots) => (
         let mut connection_mask = Mask.empty();
-        for ({ i, &direction } :: { _, _ }) in (
-            &directions
-                |> ArrayList.iter_todo_rename
-                |> std.iter.enumerate
-        ) do (
-            let c = char_at(Vec2.add(pos, direction));
+        for direction in Direction.all() do (
+            let c = char_at(Vec2.add(pos, Direction.to_vec(direction)));
             if (
                 (c != '.' or consider_dots)
-                and is_connected(c, Direction.from_index((i + 2) % 4))
+                and is_connected(c, Direction.opposite(direction))
             ) then (
-                &mut connection_mask |> Mask.add(Direction.from_index(i));
+                &mut connection_mask |> Mask.add(direction);
             );
         );
         for symbol in &symbols |> ArrayList.iter_todo_rename do (
@@ -206,8 +235,8 @@ let deduce_cell = (pos :: Vec2) => with_return (
                     .pos,
                     .char = symbol^.char,
                 });
-                for &direction in &directions |> ArrayList.iter_todo_rename do (
-                    deduce_cell(Vec2.add(pos, direction));
+                for direction in Direction.all() do (
+                    deduce_cell(Vec2.add(pos, Direction.to_vec(direction)));
                 );
             );
         );
@@ -219,21 +248,111 @@ let deduce_cell = (pos :: Vec2) => with_return (
 -- literally part1
 let stupid_deduce = () => (
     for i in 0..map_rows do (
+        print("stupid ");
+        debug.println(i);
         for j in 0..map_cols do (
             deduce_cell({ i, j });
         );
     );
 );
 
-stupid_deduce();
-
-let print_map = () => (
-    for row in &map |> ArrayList.iter_todo_rename do (
-        for char in row |> ArrayList.iter_todo_rename do (
-            print(to_string(char));
+let check_single_loop = () => with_return (
+    let mut pos :: Vec2 = { 0, 0 };
+    let mut prev_pos :: Vec2 = { 0, 0 };
+    let mut visited_count = 0;
+    loop (
+        visited_count += 1;
+        let next_pos = unwindable find_next (
+            for direction in Direction.all() do (
+                if not is_connected(char_at(pos), direction) then continue;
+                let next_pos = Vec2.add(pos, Direction.to_vec(direction));
+                if next_pos.0 == prev_pos.0 and next_pos.1 == prev_pos.1 then continue;
+                unwind find_next next_pos;
+            );
+            panic("failed to find next pos")
         );
-        println("");
+        prev_pos = pos;
+        pos = next_pos;
+        if pos.0 == 0 and pos.1 == 0 then (
+            return visited_count == map_rows * map_cols - number_of_walls;
+        );
+    )
+);
+
+unwindable answer (
+    module:
+
+    let brute = () => unwindable undo (
+        let pos = with_return (
+            for i in 0..map_rows do (
+                for j in 0..map_cols do (
+                    let pos :: Vec2 = { i, j };
+                    if char_at(pos) != '.' then continue;
+                    return pos;
+                )
+            );
+            -- no remaining dots
+            if check_single_loop() then (
+                unwind answer ();
+            );
+            unwind undo ()
+        );
+        print_map();
+        print("bruting at ");
+        debug.println(pos);
+        for symbol in &symbols |> ArrayList.iter_todo_rename do unwindable symbol_loop (
+            if symbol^.char == '.' then continue;
+            if symbol^.char == '#' then continue;
+            for direction in Direction.all() do (
+                let neighbor = char_at(Vec2.add(pos, Direction.to_vec(direction)));
+                if neighbor == '.' then (
+                    continue;
+                );
+                let a = is_connected(symbol^.char, direction);
+                let b = is_connected(neighbor, Direction.opposite(direction));
+                # debug.println({ symbol^.char, direction, a, b } :: { _, _, _, _ });
+                if a != b then unwind symbol_loop ();
+            );
+            print("trying at ");
+            debug.print(pos);
+            print(" symbol ");
+            debug.println(symbol^.char);
+            let saved = save();
+            perform({ .pos, .char = symbol^.char });
+            stupid_deduce();
+            brute();
+            revert(saved);
+        );
+    );
+
+    println("123");
+    stupid_deduce();
+    if part is :Part2 then (
+        brute();
     );
 );
 
 print_map();
+
+let mut answer = 0;
+for row in 0..map_rows do (
+    for col in 0..map_cols do (
+        let factor = 1 + row + col * 1000;
+        let char = char_at({ row, col });
+        let char_cost = with_return (
+            if char == '.' then continue;
+            if char == '#' then continue;
+            if char == '#' then continue;
+            if char == '|' then return 2;
+            if char == '-' then return 3;
+            if char == 'F' then return 5;
+            if char == '7' then return 7;
+            if char == 'L' then return 11;
+            if char == 'J' then return 13;
+            panic("unknown char")
+        );
+        answer += char_cost * factor;
+    );
+);
+print("answer = ");
+debug.println(answer);
