@@ -1,3 +1,7 @@
+const print = std.io.stderr.print;
+const println = std.io.stderr.println;
+const stdout = std.io.stdout;
+
 const PartArg = type oneof (
     | :Part1
     | :Part2
@@ -14,8 +18,8 @@ const parse_args = () -> Args => (
     # debug.println(std.sys.argv());
     for arg in (
         std.sys.argv()
-            |> ArrayList.into_iter[String]
-            |> std.iter.skip[String](1)
+            |> ArrayList.into_iter
+            |> std.iter.skip(1)
     ) do (
         if arg == "--part1" then (
             part = :Part1;

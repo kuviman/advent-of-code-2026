@@ -42,3 +42,5 @@ for (pair :: OccurencePair) in (
     result *= pair.id;
 );
 debug.println(result);
+
+stdout.println(to_string(&result));

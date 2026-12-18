@@ -65,4 +65,5 @@ for case in (
     );
     print("answer = ");
     debug.println(answer);
+    stdout.println(to_string(&answer));
 );

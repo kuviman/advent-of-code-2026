@@ -76,3 +76,5 @@ if part is :Part1 then (
 );
 print("answer = ");
 debug.println(answer);
+
+stdout.println(to_string(&answer));
