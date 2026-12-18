@@ -46,6 +46,14 @@ const test = (
         ),
     );
     cmd = String.concat(cmd, String.concat(" ", input));
+    -- we compare line by line because it could be \r\n or just \n
+    let answer_lines = (s :: String) -> ArrayList[String] => (
+        s
+            |> String.lines
+            |> std.iter.map(String.trim)
+            |> std.iter.filter(s => s^ != "")
+            |> ArrayList.from_iter
+    );
     let expected_answer = std.fs.read_file(std.path.join(
         dir,
         input
@@ -56,7 +64,7 @@ const test = (
             ))
             |> String.concat(".txt"),
     ))
-        |> String.trim;
+        |> answer_lines;
     let result = std.sys.exec_and_capture_output(cmd);
     let print_exec_result = () => (
         debug.print(cmd);
@@ -67,14 +75,22 @@ const test = (
         print_exec_result();
         panic("Failed to run");
     );
-    let answer = result.stdout |> String.trim;
-    if answer != expected_answer then (
+    let answer = result.stdout |> answer_lines;
+    let answers_dont_match = () => (
         print_exec_result();
         print("expected: ");
         debug.println(expected_answer);
         print("got: ");
         debug.println(answer);
         panic("Failure");
+    );
+    if &answer |> ArrayList.length != &expected_answer |> ArrayList.length then (
+        answers_dont_match();
+    );
+    for i in 0..&answer |> ArrayList.length do (
+        if answer.[i] != expected_answer.[i] then (
+            answers_dont_match();
+        );
     );
 );
 
