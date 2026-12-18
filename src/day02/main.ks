@@ -42,6 +42,7 @@ let solve_line = (input :: String) => (
     );
     print("answer = ");
     debug.println(pos);
+    stdout.println(to_string(&pos));
 );
 
 for line in input |> String.lines do (

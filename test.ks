@@ -3,8 +3,8 @@ const println = std.io.stderr.println;
 const stdout = std.io.stdout;
 
 const AOC_DIR = std.path.dirname(__FILE__);
-debug.println(AOC_DIR);
-std.sys.chdir(AOC_DIR);
+-- debug.println(AOC_DIR);
+-- std.sys.chdir(AOC_DIR);
 
 const PartArg = oneof (
     | :Part1
@@ -27,7 +27,8 @@ const test = (
     println(input);
 
     let dir = String.concat("src/day0", to_string(&day));
-    let kast_bin = if true then (
+    let dir = if AOC_DIR == "." then dir else std.path.join(AOC_DIR, dir);
+    let kast_bin = if false then (
         -- todo sys.env("KAST_BIN")
         "/home/kuviman/projects/kast-lang/self-host/target/kast.exe"
     ) else (
